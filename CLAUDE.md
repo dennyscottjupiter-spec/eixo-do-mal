@@ -9,11 +9,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 index.html          — markup only; links all JS files + styles.css
 styles.css          — design tokens, layout, widgets, 3 themes, TV frame, blink (~370 lines)
-config.js           — Layer 1: CONFIG (balance numbers), state, utils, accessors (~210 lines)
-engine.js           — Layers 2–6: economy, combat, AI, player handlers (~800 lines)
-render.js           — Layer 7: core in-game rendering + playBroadcast() (~380 lines)
-screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (~380 lines)
-multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe)
+config.js           — Layer 1: CONFIG (balance numbers), state, H stub, DCfg, utils, accessors
+economy.js          — Layer 2: incomes/upkeep/econTick + H: collect/explore/market/loan/repay
+combat.js           — Layer 3: resolveAttack/defPower/scudStrike/spyMission/deployNuke
+ai.js               — Layer 5: aiMicro/aiMacro/aiConsiderAttack/aiDiplomacy/aiNukeStep
+actions.js          — Layer 4+6: checkAll/win-lose, doBuild/doTrain helpers, spend/afterAction/
+                       endTurn(Resolve), remaining H handlers (build/train/attack/diplo/tech/…)
+render.js           — Layer 7: core in-game rendering + showBlast()/playBroadcast()
+tabs.js             — Layer 7b: the 7 tab content renderers (renderTabBuild…Diplo) + dispatcher
+screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (stays last UI script)
+multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe, loads last)
 tests.html          — browser smoke-test suite; open at localhost:8080/tests.html
 FIREBASE-SETUP.md   — 5-min guide to wire up Firebase for online play
 old-TV.jpg          — vintage TV image; EVENT LOG is positioned inside its screen cut-out
@@ -21,7 +26,7 @@ nuclear_blast.jpg   — full-screen flash asset used on any nuke detonation
 .nojekyll           — empty; prevents GitHub Pages Jekyll build
 ```
 
-Scripts load in order (`config.js` → `engine.js` → `render.js` → `screens.js` → `multiplayer.js`) and share one global scope — no `import/export`, no bundler. The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js`.
+Scripts load in order `config.js → economy.js → combat.js → ai.js → actions.js → render.js → tabs.js → screens.js → multiplayer.js` and share one global scope — no `import/export`, no bundler. `H` is declared as `const H={}` in config.js and accreted via `Object.assign(H,{...})` in economy.js and actions.js (config.js loads first, so `H` always exists when those run). The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js` — screens.js must stay the last **UI** script (multiplayer.js loads after it purely for its override hooks).
 
 ## Running / testing
 
@@ -34,7 +39,7 @@ Scripts load in order (`config.js` → `engine.js` → `render.js` → `screens.
 
 ## Architecture
 
-The five JS files map 1-to-1 to the 9 layer comments inside them. Read layers top-to-bottom — each builds on the last.
+The nine JS files map to the 9 layer comments inside them (one or two files per layer). Read layers top-to-bottom — each builds on the last.
 
 ### config.js — Layer 1
 `CONFIG` holds **every** balance number (buildings, units, factions, techs, AI profiles, **difficulty levels**, `diploCost`). Tune gameplay here, not in logic. `G` is the single source of truth (one mutable game-state object); `UI` holds view-only state (`tab`, `attackTarget`, `difficulty`, `broadcast`). `newNation()` / `initGame()` build `G`.
@@ -53,18 +58,28 @@ The five JS files map 1-to-1 to the 9 layer comments inside them. Read layers to
 
 **Multiplayer state:** `G.activeSeat` (int, defaults 0) — which seat's turn it is; `G._ver` / `G._writer` — echo-prevention for Firebase sync.
 
-### engine.js — Layers 2–6
+### economy.js — Layer 2
 - **Economy** — `incomes()`, `upkeep()`, `econTick()` run per-nation each turn.
-- **IMF loans** — `H.loan(amt)` borrows gold + adds to `P().debt`; `H.repay(amt|'all')` pays down; `endTurn` accrues compound interest on debt and drifts `G.imfRate`.
+- **IMF loans** — `H.loan(amt)` borrows gold + adds to `P().debt`; `H.repay(amt|'all')` pays down; `endTurnResolve` (actions.js) accrues compound interest on debt and drifts `G.imfRate`.
+- Also owns `H.collect`, `H.explore`, `H.market` (appended via `Object.assign(H,{...})`).
+
+### combat.js — Layer 3
 - **Combat** — `resolveAttack(att, def, pct, mode)` where `mode` ∈ `'ground'|'air'|'marine'`:
   - `ground` — infantry+tanks, seizes land 12% + loot 10% + raze 1–2 bldgs.
   - `air` — jets only, razes 2–4 bldgs, no land, jets risk interception.
   - `marine` — marines only, bypasses half turrets/bunkers, seizes 10% land + loots 8%.
   - `defPower(n, mode)` varies by doctrine.
 - **SCUD/nuke** — `scudStrike()`, `deployNuke()`. `deployNuke` calls `showBlast()` (render.js).
-- **Shared action helpers** — `doBuild`/`doTrain`/`doResearch` and their `*CostOk` guards. **Both the player and the AI call these** — keep them side-effect-only on `G`.
+- **Espionage** — `spyMission(att, def, mission)` where `mission` ∈ `'steal'|'sabotage'|'killpop'|'intel'`.
+
+### ai.js — Layer 5
 - **AI brains** — `aiMicro()` = one cheap move after each player action; `aiMacro()` = `DCfg().aiBudget` decisions per AI at end of turn. AI picks attack mode (ground/air/marine) based on available units.
-- **Player handlers** — the `H` object. Each key maps to a `data-a` attribute in the DOM.
+- `aiConsiderAttack`, `aiNukeStep`, `aiDiplomacy` — the three end-of-turn AI decision branches.
+
+### actions.js — Layers 4 + 6
+- **Shared action helpers** — `doBuild`/`doTrain`/`doResearch` and their `*CostOk` guards. **Both the player and the AI call these** — keep them side-effect-only on `G`.
+- **Endings** — `checkDestroyed`, `winGame`, `loseGame`, `checkAll` (called after every action and at end of turn).
+- **Player handlers** — the `H` object (declared in config.js, appended to here and in economy.js). Each key maps to a `data-a` attribute in the DOM.
 - **Turn split:** `endTurnResolve()` runs all synchronous logic and returns the highlight entries; `endTurn()` calls it then feeds highlights to `playBroadcast()` (or `finish()` if broadcast is off).
 - **COLLECT rates:** `[1.0, 0.75, 0.5, 0.25, 0.1]` per use this turn (resets in `endTurn`). Counter: `G.collectsThisTurn`.
 - **Diplomacy costs:** `H.diplo` deducts `CONFIG.diploCost.ally` or `.peace` gold before `spend(1)` on alliance/peace proposals.
@@ -72,9 +87,14 @@ The five JS files map 1-to-1 to the 9 layer comments inside them. Read layers to
 ### render.js — Layer 7 (core in-game only)
 `render()` rewrites the **entire** UI from `G` on every call. No partial DOM updates — mutate state, then call `render()`. Also contains:
 - `$` helper, `REL_ICON` constant, `showBlast()`, `playBroadcast()` — shared utilities.
-- `renderDefcon`, `renderHud`, `renderDetail`, `renderCmd`, `renderTabs`, `renderTabContent` — the main game panel.
+- `renderDefcon`, `renderHud`, `renderDetail`, `renderCmd`, `renderTabs` — the main game panel chrome. `renderTabContent` now lives in tabs.js.
 - `renderLog`, `renderRank` — sidebar/log.
 - `renderCmd` shows a "⏳ WAITING FOR …" banner when `MP.enabled && !MP.canAct()`.
+
+### tabs.js — Layer 7b
+- `intelStr`, `targetsOf` — shared tab helpers.
+- `renderTabBuild/Train/Market/Attack/Spy/Tech/Diplo` — one function per tab, each returns an HTML string for `$('tabContent')`.
+- `TAB_RENDERERS` dispatch map + `renderTabContent()` — the one-line dispatcher `render()` (render.js) calls.
 
 **Keyboard badge:** `renderTabs` adds `<span class="kbd">${i+1}</span>` before each tab label. `renderCmd` adds `<span class="kbd">␣</span>` / `<span class="kbd">X</span>` / `<span class="kbd">⏎</span>` to COLLECT / EXPLORE / END TURN.
 
@@ -144,6 +164,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.1.0-fix-hoisting` — fix: multiplayer.js function declarations → assignments (killed silent infinite recursion on every action + Enter)
 - `v4.1.1-fix-reel` — fix: World News reel holds on last headline with CONTINUE ▸ (Enter) gate instead of auto-closing
 - `v4.1.2-test-suite` — test: iframe-driven smoke-test suite in tests.html (10 cases, all green)
+- `v4.2.0-modular` — refactor: engine.js/render.js split into economy.js/combat.js/ai.js/actions.js/tabs.js (9 files total, same global scope, no logic changes)
 
 ## Conventions
 

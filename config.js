@@ -113,6 +113,9 @@ function asciiBar(v,max,len){
 /* ---------- game state ---------- */
 let G = null;                                   // single source of truth
 const UI = { tab:'build', attackTarget:null, difficulty:'medium', broadcast:true };  // view-only state
+const H = {};                                    // player action handlers — economy.js + actions.js append to this
+/* Helper: current difficulty config */
+const DCfg=()=>CONFIG.difficulty[G&&G.difficulty||'medium'];
 
 function newNation(faction,isPlayer,personality){
   return {
