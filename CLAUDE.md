@@ -149,7 +149,9 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `nasa` / `body.theme-nasa` — deep-space starfield with drift animation.
 - `vscode` / `body.theme-vscode` — VSCode-dark NEON palette with cyan/teal accents.
 
-`applyTheme(t)` is the only way to switch. Add a 4th theme: CSS `body.theme-X {}` block + a `.tpick` button in `renderFactionOverlay`.
+`applyTheme(t)` is the only way to switch. Add a 4th theme: CSS `body.theme-X {}` block + a `.tpick` button in `renderFactionOverlay`, and add it to the `T` array in `H.cycleTheme` (actions.js).
+
+**Switching mid-game:** the 🎨 button is static HTML in `#topbar` (index.html) — it survives `render()` because `render()` only rewrites `#defcon-inner`/`#hud`, never the static header buttons. `H.cycleTheme` steps through `['amber','nasa','vscode']` via `applyTheme`; works before and during a game. The start-screen `.tpick` picker (renderFactionOverlay) still works too — both call the same `applyTheme`.
 
 ### TV frame (EVENT LOG)
 
@@ -178,6 +180,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.3.0-balance` — fix: news-buffer 200-cap bug, diplo gold-loss-when-broke bug, wipeout win message, EXPLORE cost, turret cap, SCUD cost+hitThisCycle, IMF austerity, vassalize-without-war, over-capacity messages, marine barracks-cap hole, dead code removed
 - `v4.4.0-news` — feat: World News reel now shows 3-7 curated headlines/turn (was 1-2) via `pickHeadlines()`
 - `v4.5.0-attack-cinema` — feat: player attacks show a full-screen result image (ground/air/marine) + casualty bar, auto-fades 3.5s
+- `v4.6.0-ui` — feat: 🎨 topbar theme switcher (works mid-game), responsive TV frame image, sleek full-width menu buttons
 
 ## Conventions
 

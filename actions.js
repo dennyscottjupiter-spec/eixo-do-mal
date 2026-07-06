@@ -225,6 +225,10 @@ Object.assign(H, {
   firstMoves:()=>renderFirstMoves(),
   firstMovesFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderFirstMoves(); },
   setTheme:(p)=>{ applyTheme(p); render(); },
+  cycleTheme:()=>{
+    const T=['amber','nasa','vscode'], cur=localStorage.getItem('eixo-theme')||'amber';
+    applyTheme(T[(T.indexOf(cur)+1)%T.length]); render();
+  },
   setBroadcast:(p)=>{
     UI.broadcast=(p==='on');
     localStorage.setItem('eixo-broadcast',UI.broadcast?'on':'off');
