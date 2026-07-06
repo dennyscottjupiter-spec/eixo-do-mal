@@ -50,11 +50,19 @@ The nine JS files map to the 9 layer comments inside them (one or two files per 
 - `trainCost` (multiplier <1 = cheaper): applied in `unitGoldCost()` (engine.js) to infantry/tank/jet/marine batch cost. Example: China `trainCost:0.85` → 15% off all combat-unit training.
 
 **Units** (8 total in `CONFIG.units`): infantry, tank, jet, spy, turret, marine, scud, warhead.
-- `marine` — amphibious elite troops (atk 3, def 3, batch 5, 90g). Used by the Marine Assault attack mode which bypasses half of the defender's turret/bunker fortifications.
+- `marine` — amphibious elite troops (atk 3, def 3, batch 5, 90g). Used by the Marine Assault attack mode which bypasses half of the defender's turret/bunker fortifications. Counts toward `troopCap` (barracks cap) same as infantry/tank/jet.
+- `turret` — capped at 1 per acre of land (`turretCap = n=>n.land`, config.js). Applies to AI too.
+- `scud` — 900g (raised from 500 to curb building-razing cost-efficiency); increments the target's `hitThisCycle` on impact.
+
+**EXPLORE cost:** `50 + land*2` gold + 1 action (was free — a former infinite-land exploit). Yield still diminishes with land size.
+
+**Vassalize:** works whenever target `score < 25%` of yours, **regardless of war status** (previously required an active war, which could soft-lock the Domination path against defensive AIs that always sue for peace before dropping that low).
 
 **Diplomacy costs:** `CONFIG.diploCost = { ally:300, peace:200 }` — gold envoy fee deducted before the action spend(1). Show in button labels.
 
-**IMF state:** `G.imfRate` (starts 0.08, drifts 0.04–0.16 each turn); `n.debt` on each nation (only player debt is ever non-zero). `score()` subtracts `n.debt` so borrowed gold can't fake a win.
+**IMF state:** `G.imfRate` (starts 0.08, drifts 0.04–0.16 each turn); `n.debt` on each nation (only player debt is ever non-zero). `score()` subtracts `n.debt` so borrowed gold can't fake a win. **Austerity:** if `P().debt > incomes(P()).gold*2` for 3 consecutive turns (`G.imfStress` counter), the IMF seizes 30% of gold toward debt and spikes the rate to 16%.
+
+**Turn news buffer:** `G.turnEvents` is reset to `[]` at the top of `endTurnResolve()` and every `log()` call appends to it. `endTurnResolve` filters it (not `G.log`) for the broadcast highlights — this is immune to `G.log`'s 200-entry cap, unlike the old `G.log.slice()` approach it replaced.
 
 **Multiplayer state:** `G.activeSeat` (int, defaults 0) — which seat's turn it is; `G._ver` / `G._writer` — echo-prevention for Firebase sync.
 
@@ -165,6 +173,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.1.1-fix-reel` — fix: World News reel holds on last headline with CONTINUE ▸ (Enter) gate instead of auto-closing
 - `v4.1.2-test-suite` — test: iframe-driven smoke-test suite in tests.html (10 cases, all green)
 - `v4.2.0-modular` — refactor: engine.js/render.js split into economy.js/combat.js/ai.js/actions.js/tabs.js (9 files total, same global scope, no logic changes)
+- `v4.3.0-balance` — fix: news-buffer 200-cap bug, diplo gold-loss-when-broke bug, wipeout win message, EXPLORE cost, turret cap, SCUD cost+hitThisCycle, IMF austerity, vassalize-without-war, over-capacity messages, marine barracks-cap hole, dead code removed
 
 ## Conventions
 

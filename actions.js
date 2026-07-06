@@ -19,9 +19,11 @@ function checkDestroyed(n){
 function winGame(type){
   if(G.over) return;
   G.over=true;
+  const wipeout = type==='domination' && G.nations.filter(n=>!n.isPlayer&&n.alive).length===0;
   G.result={ win:true, type,
     msg: type==='nuclear' ? 'NUCLEAR VICTORY — you deployed the warhead as the world\'s #1 power.'
-                          : 'DOMINATION VICTORY — ranked #1, you bent 4 of 6 nations to your will (allies + at least one conquered vassal).' };
+       : wipeout ? 'DOMINATION VICTORY — every rival nation lies in ash and silence. The world is yours alone.'
+                 : 'DOMINATION VICTORY — ranked #1, you bent 4 of 6 nations to your will (allies + at least one conquered vassal).' };
   log('nuke','★★★ TOTAL VICTORY ★★★');
 }
 function loseGame(reason){
@@ -71,7 +73,8 @@ function unitGoldCost(n,key){
 }
 function trainCostOk(n,key){
   const u=CONFIG.units[key];
-  if(['infantry','tank','jet'].includes(key) && troopCnt(n)+u.batch>troopCap(n)) return false;
+  if(['infantry','tank','jet','marine'].includes(key) && troopCnt(n)+u.batch>troopCap(n)) return false;
+  if(key==='turret' && n.army.turret+u.batch>turretCap(n)) return false;
   return n.res.gold>=unitGoldCost(n,key) && n.res.food>=u.f*u.batch;
 }
 function doTrain(n,key){
@@ -105,6 +108,7 @@ function spend(cost){
 function afterAction(){ aiMicro(); checkAll(); render(); }
 
 function endTurnResolve(){
+  G.turnEvents=[];
   G.collectsThisTurn=0;
   for(const n of G.nations){ n.hitThisCycle=0; n.opsThisTurn={}; }
   for(const n of G.nations) if(n.alive) econTick(n);
@@ -119,8 +123,6 @@ function endTurnResolve(){
       }
     }
   }
-  // snapshot log length before AI acts so we can collect new dramatic entries
-  const logBefore=G.log.length;
   for(const n of G.nations) if(!n.isPlayer&&n.alive) aiMacro(n);
   // surface curated rival highlights: new #1, major tech milestone
   if(!G.over){ for(const n of G.nations.filter(x=>!x.isPlayer&&x.alive)){
@@ -142,13 +144,20 @@ function endTurnResolve(){
     P().debt+=interest;
     log('eco',`🏦 IMF: interest charged ${fmt(interest)} gold (rate ${((G.imfRate||0.08)*100).toFixed(1)}%). Outstanding debt: ${fmt(P().debt)} gold.`);
   }
+  // IMF austerity: debt riding over 2× income for 3 straight turns triggers a forced seizure
+  if((P().debt||0) > incomes(P()).gold*2){
+    G.imfStress=(G.imfStress||0)+1;
+    if(G.imfStress>=3){
+      const seize=Math.min(Math.floor(P().res.gold*0.30), P().debt);
+      P().res.gold-=seize; P().debt-=seize; G.imfRate=0.16; G.imfStress=0;
+      log('eco',`🏦 IMF AUSTERITY ENFORCED — debt exceeded 2× your income for 3 turns. ${fmt(seize)} gold seized toward debt. Rate spiked to 16%.`);
+    } else log('eco',`🏦 IMF WARNING (${G.imfStress}/3): debt exceeds 2× your gold income — repay or face asset seizure.`);
+  } else G.imfStress=0;
   G.imfRate=clamp((G.imfRate||0.08)+(rnd()-0.5)*0.04,0.04,0.16);
   G.turn++; G.actions=CONFIG.actionsPerTurn;
   log('sys',`— TURN ${G.turn} — Your rivals have acted. You have ${CONFIG.actionsPerTurn} fresh actions.`);
-  // collect highlight entries added this turn (war/nuke/diplo/intel) in chronological order
-  const highlights=G.log.slice(0, G.log.length-logBefore)
-    .filter(e=>['war','nuke','diplo','intel'].includes(e.type))
-    .reverse();
+  // collect highlight entries buffered this turn — immune to the 200-entry G.log cap
+  const highlights=G.turnEvents.filter(e=>['war','nuke','diplo','intel'].includes(e.type));
   return highlights;
 }
 
@@ -161,12 +170,6 @@ function endTurn(){
   else
     finish();
 }
-
-const FLAVOR={
-  collect:['Emergency requisition complete','Tax collectors swept the bazaars','State coffers reinforced'],
-  build:['Construction crews finished the','Workers raised a new','State engineers completed the'],
-  train:['Fresh recruits sworn in:','Military parade welcomes','Drill sergeants delivered']
-};
 
 Object.assign(H, {
   /* ---- meta ---- */
@@ -241,7 +244,15 @@ Object.assign(H, {
     afterAction();
   },
   train:(p)=>{
-    if(!trainCostOk(P(),p)){ log('sys','Cannot train: check gold, food and barracks capacity.'); render(); return; }
+    if(!trainCostOk(P(),p)){
+      const u=CONFIG.units[p];
+      if(['infantry','tank','jet','marine'].includes(p) && troopCnt(P())+u.batch>troopCap(P()))
+        log('sys',`⚠ OVER CAPACITY — barracks support ${fmt(troopCap(P()))} troops, you have ${fmt(troopCnt(P()))} (a razed Barracks lowers the cap). Build Barracks to train more.`);
+      else if(p==='turret' && P().army.turret+u.batch>turretCap(P()))
+        log('sys',`⚠ TURRET LIMIT — max 1 turret per acre (${fmt(turretCap(P()))}). EXPLORE more land.`);
+      else log('sys','Cannot train: check gold and food.');
+      render(); return;
+    }
     if(!spend(1)) return;
     doTrain(P(),p);
     log('eco',`${CONFIG.units[p].i} Trained ${CONFIG.units[p].batch}× ${CONFIG.units[p].n} — ready for deployment.`);
@@ -321,14 +332,17 @@ Object.assign(H, {
   diplo:(p,q)=>{
     const t=byId(p), me=P();
     if(!t||!t.alive) return;
-    // gold envoy cost for alliance/peace proposals
+    // gold envoy cost for alliance/peace proposals — checked before spend, deducted after
+    let envoyCost=0;
     if((q==='ally'||q==='peace')){
-      const cost=CONFIG.diploCost[q==='ally'?'ally':'peace'];
-      if(me.res.gold<cost){ log('diplo',`🤝 Not enough gold to send an envoy — need ${fmt(cost)} gold.`); render(); return; }
-      me.res.gold-=cost;
-      log('diplo',`🤝 Spent ${fmt(cost)} gold dispatching envoys to ${nm(t)}.`);
+      envoyCost=CONFIG.diploCost[q==='ally'?'ally':'peace'];
+      if(me.res.gold<envoyCost){ log('diplo',`🤝 Not enough gold to send an envoy — need ${fmt(envoyCost)} gold.`); render(); return; }
     }
     if(!spend(1)) return;
+    if(envoyCost>0){
+      me.res.gold-=envoyCost;
+      log('diplo',`🤝 Spent ${fmt(envoyCost)} gold dispatching envoys to ${nm(t)}.`);
+    }
     if(q==='ally'){
       const base=CONFIG.profiles[t.personality].acceptAlly;
       const ratio=score(me)/Math.max(score(t),1);
@@ -343,7 +357,7 @@ Object.assign(H, {
       if(ok){ setRel(me,t,'peace'); log('diplo',`🕊️ ${nm(t)} accepted a peace treaty. Hostilities have ended.`); }
       else log('diplo',`🕊️ ${nm(t)} refused your peace offer. The war continues.`);
     } else if(q==='vassal'){
-      if(rel(me,t)==='war' && score(t)<score(me)*0.25){
+      if(!['alliance','vassal','master'].includes(rel(me,t)) && score(t)<score(me)*0.25){
         setRel(me,t,'vassal','master');
         log('diplo',`♟️ ${nm(t)} capitulated — now your VASSAL. They will pay 10% of their gold as tribute each turn.`);
       } else log('diplo',`♟️ ${nm(t)} refused to surrender. Their score must be below 25% of yours to vassalize them.`);

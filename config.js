@@ -7,7 +7,6 @@ const CONFIG = {
   actionsPerTurn: 10,
   startRes: { gold:1500, oil:120, food:600, industry:60, pop:1000 },
   startLand: 25,
-  easyTargetNW: 60000,
   market: { lot:50, oil:{buy:8,sell:5}, food:{buy:4,sell:2} },
   popCapBase: 2000, popCapPerBuilding: 400,
   buildings: {
@@ -27,7 +26,7 @@ const CONFIG = {
     spy:      { n:'Spy',          i:'🕵️', g:100, f:5,  batch:5,  atk:0, def:0,   fu:0.5, ou:0 },
     turret:   { n:'Turret',       i:'🗼', g:50,  f:0,  batch:5,  atk:0, def:4,   fu:0,   ou:0 },
     marine:   { n:'Marine',       i:'⚓', g:90,  f:12, batch:5,  atk:3, def:3,   fu:0.8, ou:0.5 },
-    scud:     { n:'SCUD Missile', i:'🚀', g:500, f:0,  batch:1,  atk:0, def:0,   fu:0,   ou:0 }
+    scud:     { n:'SCUD Missile', i:'🚀', g:900, f:0,  batch:1,  atk:0, def:0,   fu:0,   ou:0 }
   },
   factions: {
     iran:        { n:'Iran',        flag:'🇮🇷', bonus:'Oil income +15%',        tip:'Petro-state engine — extra oil keeps tanks and jets fuelled every turn. Never run dry; sustain long offensive campaigns without oil stops.', oil:1.15 },
@@ -135,7 +134,8 @@ function initGame(playerFaction){
     turn:1, actions:CONFIG.actionsPerTurn, nations:[], log:[],
     over:false, result:null, streak:0, coalition:false, started:true,
     difficulty: UI.difficulty||'medium', imfRate:0.08, collectsThisTurn:0,
-    activeSeat:0   // multiplayer: which seat's turn it is
+    activeSeat:0,   // multiplayer: which seat's turn it is
+    turnEvents:[], imfStress:0
   };
   G.nations.push(newNation(playerFaction,true,null));
   others.forEach((f,i)=>G.nations.push(newNation(f,false,persL[i%persL.length])));
@@ -163,14 +163,17 @@ const freeLand = n=>n.land - totalBuildings(n);
 const popCap   = n=>CONFIG.popCapBase + totalBuildings(n)*CONFIG.popCapPerBuilding;
 const troopCnt = n=>n.army.infantry+n.army.tank+n.army.jet+n.army.marine;
 const troopCap = n=>100 + n.b.barracks*100;
+const turretCap = n=>n.land;
 const rawPower = n=>n.army.infantry + n.army.tank*4 + n.army.jet*6;
 const score    = n=>Math.floor(n.res.gold + n.res.pop*2 + rawPower(n)*3 + n.land*40 + totalBuildings(n)*500 + n.techs.length*1000 - (n.debt||0));
 function rankOf(n){
   return G.nations.filter(x=>x.alive).sort((a,b)=>score(b)-score(a)).indexOf(n)+1;
 }
 function log(type,text){
-  G.log.unshift({ t:G.turn, type, text });
+  const e={ t:G.turn, type, text };
+  G.log.unshift(e);
   if(G.log.length>200) G.log.length = 200;
+  if(G.turnEvents) G.turnEvents.push(e);
 }
 
 /* ---------- relations ---------- */
@@ -178,7 +181,6 @@ const rel = (a,b)=>a.relations[b.id] || 'peace';
 function setRel(a,b,ra,rb){ a.relations[b.id]=ra; b.relations[a.id]=rb??ra; }
 function setWar(a,b){
   if(rel(a,b)==='war') return;
-  if(rel(a,b)==='vassal'||rel(a,b)==='master'){ /* rebellion / betrayal breaks the bond */ }
   setRel(a,b,'war');
   log('diplo',`⚔️ ${nm(a)} and ${nm(b)} are now AT WAR. Attacks between them are allowed.`);
 }

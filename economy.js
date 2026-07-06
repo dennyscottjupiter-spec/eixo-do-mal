@@ -60,10 +60,12 @@ Object.assign(H, {
     afterAction();
   },
   explore:()=>{
+    const me=P(), cost=50+me.land*2;
+    if(me.res.gold<cost){ log('sys',`Not enough gold to explore — need ${fmt(cost)} gold.`); render(); return; }
     if(!spend(1)) return;
-    const me=P(), g=Math.max(4,Math.round(18 - me.land/50));   // yield diminishes as the nation grows
-    me.land+=g;
-    log('eco',`🗺️ Scouts claimed ${g} new acres — your total land is now ${fmt(me.land)} acres.`);
+    const g=Math.max(4,Math.round(18 - me.land/50));   // yield diminishes as the nation grows
+    me.res.gold-=cost; me.land+=g;
+    log('eco',`🗺️ Scouts claimed ${g} new acres for ${fmt(cost)} gold — your total land is now ${fmt(me.land)} acres.`);
     afterAction();
   },
   market:(p,q)=>{

@@ -115,6 +115,7 @@ function resolveAttack(att,def,pct,mode){
 /* SCUD strike: consumes one missile, may level buildings. Jets intercept. */
 function scudStrike(att,def){
   att.army.scud--; setWar(att,def); def.lastAttackedBy=att.id;
+  def.hitThisCycle=(def.hitThisCycle||0)+1;
   const hitP = clamp(0.75 - def.army.jet*0.005, 0.2, 0.9);
   if(chance(hitP)){
     const destroyed=[]; const nDest=rint(2,3);
@@ -139,6 +140,8 @@ function spyMission(att,def,mission){
         log('spy',`🕶️ Your spies stole ${fmt(amt)} gold from ${nm(def)} and wired it to your treasury.`);
       else if(def.isPlayer)
         log('spy',`🕶️ ${nm(att)} agents raided your treasury — ${fmt(amt)} gold stolen.`);
+      else if(chance(0.5))
+        log('intel',`📡 Reports: ${nm(att)} agents raided ${nm(def)}'s treasury.`);
     } else if(mission==='sabotage'){
       const b=destroyRandomBuilding(def);
       if(att.isPlayer)
@@ -147,6 +150,8 @@ function spyMission(att,def,mission){
       else if(def.isPlayer)
         log('spy', b?`🕶️ ${nm(att)} saboteurs destroyed your ${b}!`
                     :`🕶️ ${nm(att)} agents infiltrated your territory but found nothing to destroy.`);
+      else if(b && chance(0.5))
+        log('intel',`📡 Reports: ${nm(att)} agents struck inside ${nm(def)}, destroying a ${b}.`);
       checkDestroyed(def);
     } else if(mission==='killpop'){
       const killed=Math.floor(def.res.pop*(0.05+rnd()*0.08));

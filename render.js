@@ -162,7 +162,7 @@ function renderCmd(){
   $('cmdbar').innerHTML=
     `<span>ACTIONS <span class="bar">[${asciiBar(G.actions,CONFIG.actionsPerTurn,10)}]</span> <b>${G.actions}/${CONFIG.actionsPerTurn}</b></span>`+
     `<button class="btn gr" data-a="collect" title="Collect a portion of your turn's income right now — gold, oil, food. Rate: 100%→75%→50%→25% each use this turn. Costs 1 action. Shortcut: Space." ${G.actions<1?'disabled':''}><span class="kbd">␣</span>💰 COLLECT ▸1 <span class="dim">(${rate}%)</span></button>`+
-    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action. Shortcut: X." ${G.actions<1?'disabled':''}><span class="kbd">X</span>🗺️ EXPLORE ▸1</button>`+
+    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action + gold (scales with your land size). Shortcut: X." ${(G.actions<1||P().res.gold<50+P().land*2)?'disabled':''}><span class="kbd">X</span>🗺️ EXPLORE ▸1 <span class="dim">(${fmt(50+P().land*2)}💰)</span></button>`+
     `<button class="btn warn" data-a="endTurn" title="End your turn. All rivals act, then you get 10 fresh actions. Shortcut: Enter."><span class="kbd">⏎</span> END TURN</button>`;
 }
 

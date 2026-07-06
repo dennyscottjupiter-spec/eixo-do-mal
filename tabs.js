@@ -35,7 +35,8 @@ function renderTabTrain(me){
     const desc=u.atk?`Atk ${u.atk} / Def ${u.def} — good for ground combat`:k==='spy'?'Used for covert ops: steal gold, sabotage, gather intel':k==='turret'?`Static defense tower — Def ${u.def}, cannot attack`:'Missile — destroys enemy buildings from a distance';
     const tip=`Train ${u.batch}× ${u.n}. ${desc}. Costs ${fmt(unitGoldCost(me,k))} gold.`;
     const ltip=`${u.n} — ${UW[k]||desc}`;
-    h+=`<div class="row"><span class="grow" title="${ltip}">${u.i} <b>${u.n}</b> <span class="dim">(own ${fmt(me.army[k])})</span><br><span class="muted">${u.atk?`atk ${u.atk} / def ${u.def}`:k==='spy'?'covert operations':k==='turret'?`static defense / def ${u.def}`:'destroys enemy buildings'}</span></span>`+
+    const capTag=k==='turret'?` / cap ${fmt(turretCap(me))}`:'';
+    h+=`<div class="row"><span class="grow" title="${ltip}">${u.i} <b>${u.n}</b> <span class="dim">(own ${fmt(me.army[k])}${capTag})</span><br><span class="muted">${u.atk?`atk ${u.atk} / def ${u.def}`:k==='spy'?'covert operations':k==='turret'?`static defense / def ${u.def}`:'destroys enemy buildings'}</span></span>`+
        `<span class="dim">${fmt(unitGoldCost(me,k))}💰 ${u.f*u.batch}🌾</span>`+
        `<button class="btn" data-a="train" data-p="${k}" title="${tip}" ${(!trainCostOk(me,k)||G.actions<1)?'disabled':''}>TRAIN ×${u.batch}</button></div>`;
   }
@@ -153,17 +154,17 @@ function renderTabTech(me){
 function renderTabDiplo(me){
   let h='';
   h+=`<div class="sec">DIPLOMACY — 1 action each</div>`;
-  const RDESC={peace:'Neutral — propose an alliance (counts toward Domination) or declare war to enable ground attacks.',war:'At war — you can assault them, fire SCUDs, or vassalize them when they drop below 25% of your score.',alliance:'Allied — counts toward your Domination victory bloc. You cannot attack an ally.',vassal:'Your vassal — pays you 10% tribute each turn and counts toward Domination.',master:'You are their vassal, paying 10% tribute each turn.'};
+  const RDESC={peace:'Neutral — propose an alliance (counts toward Domination), declare war, or vassalize them directly if they have fallen below 25% of your score.',war:'At war — you can assault them, fire SCUDs, or vassalize them when they drop below 25% of your score.',alliance:'Allied — counts toward your Domination victory bloc. You cannot attack an ally.',vassal:'Your vassal — pays you 10% tribute each turn and counts toward Domination.',master:'You are their vassal, paying 10% tribute each turn.'};
   for(const x of targetsOf()){
     const r=rel(me,x);
     let btns='';
     const aC=CONFIG.diploCost.ally, pC=CONFIG.diploCost.peace;
+    const canV=score(x)<score(me)*0.25;
+    const vassalBtn=`<button class="btn warn" data-a="diplo" data-p="${x.id}" data-q="vassal" title="${canV?`Demand ${nm(x)} surrender as your vassal — they will pay 10% tribute each turn`:'Enemy must be below 25% of your score to vassalize — war is not required'}. Enemy becomes your vassal." ${(!canV||G.actions<1)?'disabled':''}>VASSALIZE</button>`;
     if(r==='peace') btns=`<button class="btn" data-a="diplo" data-p="${x.id}" data-q="ally" title="Propose an alliance — costs ${fmt(aC)} gold for envoys. They may accept or refuse. Allies count toward your Domination victory." ${(G.actions<1||me.res.gold<aC)?'disabled':''}>PROPOSE ALLIANCE <span class="dim">${fmt(aC)}💰</span></button>`+
-                         `<button class="btn warn" data-a="diplo" data-p="${x.id}" data-q="war" title="Formally declare war on ${nm(x)}. This allows you to attack them." ${G.actions<1?'disabled':''}>DECLARE WAR</button>`;
+                         `<button class="btn warn" data-a="diplo" data-p="${x.id}" data-q="war" title="Formally declare war on ${nm(x)}. This allows you to attack them." ${G.actions<1?'disabled':''}>DECLARE WAR</button>`+vassalBtn;
     else if(r==='war'){
-      const canV=score(x)<score(me)*0.25;
-      btns=`<button class="btn" data-a="diplo" data-p="${x.id}" data-q="peace" title="Offer a peace treaty — costs ${fmt(pC)} gold for envoys. ${nm(x)} is more likely to accept if they are losing." ${(G.actions<1||me.res.gold<pC)?'disabled':''}>OFFER PEACE <span class="dim">${fmt(pC)}💰</span></button>`+
-           `<button class="btn warn" data-a="diplo" data-p="${x.id}" data-q="vassal" title="${canV?`Demand ${nm(x)} surrender as your vassal — they will pay 10% tribute each turn`:'Enemy must be below 25% of your score to vassalize'}. Enemy becomes your vassal." ${(!canV||G.actions<1)?'disabled':''}>VASSALIZE</button>`;
+      btns=`<button class="btn" data-a="diplo" data-p="${x.id}" data-q="peace" title="Offer a peace treaty — costs ${fmt(pC)} gold for envoys. ${nm(x)} is more likely to accept if they are losing." ${(G.actions<1||me.res.gold<pC)?'disabled':''}>OFFER PEACE <span class="dim">${fmt(pC)}💰</span></button>`+vassalBtn;
     }
     else if(r==='alliance') btns=`<button class="btn warn" data-a="diplo" data-p="${x.id}" data-q="break" title="End the alliance with ${nm(x)}. Relations return to peace." ${G.actions<1?'disabled':''}>BREAK PACT</button>`;
     else if(r==='vassal') btns=`<span class="g">pays you tribute ♟</span>`;
