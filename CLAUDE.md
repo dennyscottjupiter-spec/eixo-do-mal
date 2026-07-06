@@ -157,6 +157,8 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 
 `#log` (`.tv-screen`) sits inside `.tv-frame` which displays `old-TV.jpg` as a `background-size:100% 100%` image. The glass overlay (`.tv-screen`) is absolutely positioned at `top:12%;left:12%;right:27%;bottom:22%` — these insets align with the screen cut-out of the 614×427 px JPEG. Wood control panel occupies the right ~26% of the image.
 
+**Responsive swap:** `@media (min-width:841px) and (orientation:landscape)` (styles.css, near the bottom) swaps `.tv-frame`'s background to `tv-landcape-new.png` (a flat-screen TV, 495×363 px, no side control panel) with its own insets `top:8%;left:4%;right:4%;bottom:22%`. The two inset sets are **not interchangeable** — each is tuned to its image's bezel geometry. Adjusting either image requires re-tuning its matching inset block visually (verified via browser screenshot at both a wide and narrow viewport).
+
 ### Key conventions when editing
 
 - **State → render, never DOM-first.** Mutate `G` then call `render()`. Never hand-patch DOM nodes.

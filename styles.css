@@ -363,6 +363,12 @@ body.theme-vscode .diff-btn.on,body.theme-vscode .tpick.on{
 }
 /* hide TV image until game starts — prevents bleed-through on start screen */
 body:not(.ingame) .tv-frame{visibility:hidden}
+/* wide/landscape screens (PC monitors): old-TV.jpg stretches badly at this aspect ratio —
+   swap to the flat-screen PNG, which needs its own glass insets (different bezel geometry) */
+@media (min-width:841px) and (orientation:landscape){
+  .tv-frame{background-image:url('./tv-landcape-new.png')}
+  .tv-screen{top:8%;left:4%;right:4%;bottom:22%}
+}
 /* ============ WORLD NEWS BROADCAST OVERLAY ============ */
 #broadcastOverlay{
   background:rgba(4,3,1,.97);flex-direction:column;
