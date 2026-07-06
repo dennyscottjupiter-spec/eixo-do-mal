@@ -20,7 +20,7 @@
 </head>
 <body>
   <h1>🎯 EIXO DO MAL — Smoke Tests</h1>
-  <p class="sub">Open at http://localhost:8080/tests.html (local server required)</p>
+  <p class="sub">Open at http://localhost:8080/tests/tests.html (local server required)</p>
   <div id="out"><div style="color:#7a5f10">⏳ Loading game iframe…</div></div>
   <div id="summary" style="display:none"></div>
 
@@ -35,7 +35,7 @@
     iframe after load that wraps them in a window._X getter/setter object so
     the test harness can read and mutate them cross-frame.
   -->
-  <iframe id="game" src="index.html"
+  <iframe id="game" src="../index.html"
     style="position:fixed;top:-9999px;left:-9999px;width:1280px;height:900px"></iframe>
 
   <script>

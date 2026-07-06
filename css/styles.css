@@ -106,7 +106,7 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 /* ============ TV FRAME — EVENT LOG ============ */
 .tv-frame{
   flex:1;min-height:90px;position:relative;
-  background:url('./old-TV.jpg') center/100% 100% no-repeat;
+  background:url('../img/old-TV.jpg') center/100% 100% no-repeat;
   overflow:hidden;
 }
 .tv-screen{
@@ -208,7 +208,7 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 /* ============ NUCLEAR BLAST OVERLAY ============ */
 #blastOverlay{
   position:fixed;inset:0;z-index:60;
-  background:#000 url('./nuclear_blast.jpg') center/cover no-repeat;
+  background:#000 url('../img/nuclear_blast.jpg') center/cover no-repeat;
   opacity:0;transition:opacity .15s ease;pointer-events:none;
 }
 #blastOverlay.blast-show{opacity:1;pointer-events:auto}
@@ -380,7 +380,7 @@ body:not(.ingame) .tv-frame{visibility:hidden}
 /* wide/landscape screens (PC monitors): old-TV.jpg stretches badly at this aspect ratio —
    swap to the flat-screen PNG, which needs its own glass insets (different bezel geometry) */
 @media (min-width:841px) and (orientation:landscape){
-  .tv-frame{background-image:url('./tv-landcape-new.png')}
+  .tv-frame{background-image:url('../img/tv-landcape-new.png')}
   .tv-screen{top:8%;left:4%;right:4%;bottom:22%}
 }
 /* ============ WORLD NEWS BROADCAST OVERLAY ============ */

@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: node --check every JS file
-        run: for f in *.js; do echo "check $f"; node --check "$f"; done
+        run: for f in js/*.js; do echo "check $f"; node --check "$f"; done
 
   browser:
     runs-on: ubuntu-latest
@@ -28,4 +28,4 @@ jobs:
         run: |
           python3 -m http.server 8080 &
           sleep 2
-          node ci-run-tests.mjs
+          node tests/ci-run-tests.mjs

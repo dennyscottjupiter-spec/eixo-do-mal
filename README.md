@@ -29,30 +29,35 @@ Live: https://dennyscottjupiter-spec.github.io/eixo-do-mal/
 
 ## Testing
 
-Open `http://localhost:8080/tests.html` — a 26-case browser smoke suite that drives the real game in a hidden iframe. All green before every commit. GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headlessly on every push/PR.
+Open `http://localhost:8080/tests/tests.html` — a 26-case browser smoke suite that drives the real game in a hidden iframe. All green before every commit. GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headlessly on every push/PR.
 
 ## File structure
 
 ```
-index.html          — markup only; links all JS files + styles.css
-styles.css           — design tokens, layout, widgets, 3 themes, TV frame
-config.js            — CONFIG (balance numbers), state, H stub, DCfg, utils
-economy.js           — incomes/upkeep/econTick + collect/explore/market/loan/repay
-combat.js            — resolveAttack/defPower/scudStrike/spyMission/deployNuke
-ai.js                — AI decision brains (aiMicro/aiMacro/aiConsiderAttack/...)
-actions.js           — win/lose flow, shared build/train/research helpers, turn loop,
+index.html          — markup only; links all JS files (js/) + stylesheet (css/)
+css/
+  styles.css         — design tokens, layout, widgets, 3 themes, TV frame
+js/
+  config.js          — CONFIG (balance numbers), state, H stub, DCfg, utils
+  economy.js         — incomes/upkeep/econTick + collect/explore/market/loan/repay
+  combat.js          — resolveAttack/defPower/scudStrike/spyMission/deployNuke
+  ai.js              — AI decision brains (aiMicro/aiMacro/aiConsiderAttack/...)
+  actions.js         — win/lose flow, shared build/train/research helpers, turn loop,
                         remaining player action handlers (H)
-render.js            — core in-game rendering, showBlast()/showAttackResult()/playBroadcast()
-tabs.js              — the 7 tab content renderers
-screens.js           — overlays, boot screen, click/keyboard wiring, bootstrap
-multiplayer.js       — Firebase Realtime Database online multiplayer (additive, SP-safe)
-tests.html           — browser smoke-test suite (open at localhost:8080/tests.html)
-ci-run-tests.mjs     — headless Playwright runner for tests.html, used by CI only
+  render.js          — core in-game rendering, showBlast()/showAttackResult()/playBroadcast()
+  tabs.js            — the 7 tab content renderers
+  screens.js         — overlays, boot screen, click/keyboard wiring, bootstrap
+  multiplayer.js     — Firebase Realtime Database online multiplayer (additive, SP-safe)
+img/                 — old-TV.jpg, tv-landcape-new.png, nuclear_blast.jpg, zzz.jpg,
+                        air_invasion.jpg, mar_assault.jpg
+tests/
+  tests.html         — browser smoke-test suite (open at localhost:8080/tests/tests.html)
+  ci-run-tests.mjs   — headless Playwright runner for tests.html, used by CI only
 .github/workflows/   — GitHub Actions: syntax check + headless test run
 .nojekyll            — empty; prevents GitHub Pages Jekyll build
 ```
 
-Nine JS files, no build step, no bundler — plain `<script src>` tags sharing one global scope. See `CLAUDE.md` for the full developer guide.
+Nine JS files under `js/`, no build step, no bundler — plain `<script src>` tags sharing one global scope. `index.html`, `README.md`, `CLAUDE.md`, and config dotfiles stay at the repo root; everything else is foldered by type. See `CLAUDE.md` for the full developer guide.
 
 ## Win conditions
 
