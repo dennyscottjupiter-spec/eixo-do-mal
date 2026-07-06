@@ -243,8 +243,3 @@ document.addEventListener('keydown', e=>{
   }
 }, true);
 
-/* Waiting-room banner injected into renderCmd when it's not your turn */
-const _origRenderCmd = typeof renderCmd === 'function' ? renderCmd : null;
-// We patch render() to show the "waiting" state for non-active clients
-const _origRender = render;
-// (render is re-declared in render.js; we hook it via endTurn/afterAction paths above)

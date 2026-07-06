@@ -12,16 +12,16 @@ function renderMenu(){
   $('menuOverlay').innerHTML=`<div class="obox" style="max-width:380px">
 <div class="sec">☰ GAME MENU</div>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-  <button class="btn gr" data-a="saveGame" title="Save the current game to this browser. One save slot." ${(!G||!G.started||G.over)?'disabled':''}>💾 SAVE GAME</button>
-  <button class="btn cy" data-a="loadGame" title="Load your last saved game." ${!hasSave?'disabled':''}>📂 LOAD GAME${hasSave?'':' <span class="muted">(no save found)</span>'}</button>
-  <button class="btn" data-a="helpFromMenu" title="Read the full how-to-play guide — combat, economy, espionage, diplomacy.">❔ HOW TO PLAY</button>
-  <button class="btn cy" data-a="firstMovesFromMenu" title="See the phased 10-turn opening guide.">📋 FIRST MOVES</button>
-  <button class="btn cy" data-a="openLobby" title="Host or join an online multiplayer game via Firebase. See FIREBASE-SETUP.md for one-time setup.">🌍 ONLINE MULTIPLAYER</button>
-  <button class="btn cy" data-a="statsFromMenu" title="See live standings and statistics for all nations — same view as end-of-game." ${(!G||!G.started||G.over)?'disabled':''}>📊 STATISTICS</button>
-  <button class="btn cy" data-a="setBroadcast" data-p="${UI.broadcast!==false?'off':'on'}" title="Toggle the World News broadcast reel that plays after each turn.">${UI.broadcast!==false?'📺 BROADCAST: ON (click to turn off)':'⚡ BROADCAST: OFF (click to turn on)'}</button>
-  <button class="btn" data-a="restartGame" title="Abandon this game and start fresh — you will pick a new faction.">🔄 RESTART (new game)</button>
-  <button class="btn warn" data-a="resignGame" title="Give up and end the game in defeat." ${(!G||!G.started||G.over)?'disabled':''}>🏳️ RESIGN (forfeit)</button>
-  <button class="btn" data-a="closeOverlay" title="Close this menu and return to the game." style="margin-top:6px">✖ CLOSE</button>
+  <button class="btn gr menu-btn" data-a="saveGame" title="Save the current game to this browser. One save slot." ${(!G||!G.started||G.over)?'disabled':''}>💾 SAVE GAME</button>
+  <button class="btn cy menu-btn" data-a="loadGame" title="Load your last saved game." ${!hasSave?'disabled':''}>📂 LOAD GAME${hasSave?'':' <span class="muted">(no save found)</span>'}</button>
+  <button class="btn menu-btn" data-a="helpFromMenu" title="Read the full how-to-play guide — combat, economy, espionage, diplomacy.">❔ HOW TO PLAY</button>
+  <button class="btn cy menu-btn" data-a="firstMovesFromMenu" title="See the phased 10-turn opening guide.">📋 FIRST MOVES</button>
+  <button class="btn cy menu-btn" data-a="openLobby" title="Host or join an online multiplayer game via Firebase. See FIREBASE-SETUP.md for one-time setup.">🌍 ONLINE MULTIPLAYER</button>
+  <button class="btn cy menu-btn" data-a="statsFromMenu" title="See live standings and statistics for all nations — same view as end-of-game." ${(!G||!G.started||G.over)?'disabled':''}>📊 STATISTICS</button>
+  <button class="btn cy menu-btn" data-a="setBroadcast" data-p="${UI.broadcast!==false?'off':'on'}" title="Toggle the World News broadcast reel that plays after each turn.">${UI.broadcast!==false?'📺 BROADCAST: ON (click to turn off)':'⚡ BROADCAST: OFF (click to turn on)'}</button>
+  <button class="btn menu-btn" data-a="restartGame" title="Abandon this game and start fresh — you will pick a new faction.">🔄 RESTART (new game)</button>
+  <button class="btn warn menu-btn" data-a="resignGame" title="Give up and end the game in defeat." ${(!G||!G.started||G.over)?'disabled':''}>🏳️ RESIGN (forfeit)</button>
+  <button class="btn menu-btn" data-a="closeOverlay" title="Close this menu and return to the game." style="margin-top:6px">✖ CLOSE</button>
 </div></div>`;
   $('menuOverlay').classList.remove('hidden');
 }
@@ -61,8 +61,8 @@ Three attack doctrines — all cost 2 actions:<br>
 • <b>Factory industry</b> multiplies ALL building output up to 2× — build factories early and stack them.<br>
 • <b>COLLECT</b> (Space) grabs part of your turn's income instantly (first use: 100%, second: 75%, third: 50%, fourth: 25%). Diminishing returns reset each turn — use it when tight on gold but don't spam it.<br>
 • <b>Famine</b> (food &lt; 0) kills 5% of your population and collapses morale every turn — build Farms first.<br>
-• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — repay before it snowballs.<br>
-• EXPLORE claims new land (you need free acres to build). Yield falls as your nation grows.
+• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — let debt exceed 2× your gold income for 3 turns straight and the IMF seizes 30% of your gold. Repay before it snowballs.<br>
+• EXPLORE claims new land (you need free acres to build) for a gold cost that rises with your land size. Yield falls as your nation grows.
 </div>
 <div class="sec">ESPIONAGE &amp; INTEL</div>
 <div class="muted">
@@ -76,7 +76,7 @@ Three attack doctrines — all cost 2 actions:<br>
 <div class="muted">
 • <b>Alliances</b> cost ${CONFIG.diploCost.ally} gold (envoy fee) + 1 action, but can't attack allies. Peace offers cost ${CONFIG.diploCost.peace} gold + 1 action. Nations are wary early — far more likely to ally after turn 8.<br>
 • <b>Betrayal warning:</b> once the coalition activates, allies may tear up their pact under political pressure — watch the Event Log.<br>
-• <b>Vassals</b> pay you 10% gold tribute each turn. To vassalize: beat them in a war until their score drops below 25% of yours, then click VASSALIZE.<br>
+• <b>Vassals</b> pay you 10% gold tribute each turn. To vassalize: get their score below 25% of yours (war not required), then click VASSALIZE.<br>
 • <b>Coalition</b>: stay ranked #1 for 5 consecutive turns and rivals unite against you. Win fast or avoid holding #1 for too long.<br>
 • AI–AI wars, pacts, and peace treaties happen on their own — watch the EVENT LOG for intel on their moves.
 </div>

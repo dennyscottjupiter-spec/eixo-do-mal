@@ -14,6 +14,7 @@
   <span id="defcon-inner"></span>
   <button class="btn cy" data-a="help" title="How to play — quick rules and tips">❔ HELP</button>
   <button class="btn cy" data-a="keys" title="Keyboard shortcuts reference">⌨ KEYS</button>
+  <button class="btn" data-a="cycleTheme" title="Cycle background theme: AMBER → SPACE → NEON. Works any time, in or out of a game.">🎨</button>
 </div>
   <div id="hud"></div>
 </header>
@@ -44,13 +45,18 @@
 <div id="broadcastOverlay" class="overlay hidden"></div>
 <div id="lobbyOverlay" class="overlay hidden"></div>
 <div id="blastOverlay" class="hidden"></div>
+<div id="attackOverlay" class="hidden"></div>
 <!-- Firebase Realtime Database (official Google CDN) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/dist/twemoji.min.js" crossorigin="anonymous"></script>
 <script src="./config.js"></script>
-<script src="./engine.js"></script>
+<script src="./economy.js"></script>
+<script src="./combat.js"></script>
+<script src="./ai.js"></script>
+<script src="./actions.js"></script>
 <script src="./render.js"></script>
+<script src="./tabs.js"></script>
 <script src="./screens.js"></script>
 <script src="./multiplayer.js"></script>
 </body>

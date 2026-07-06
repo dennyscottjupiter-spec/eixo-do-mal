@@ -9,24 +9,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```
 index.html          — markup only; links all JS files + styles.css
 styles.css          — design tokens, layout, widgets, 3 themes, TV frame, blink (~370 lines)
-config.js           — Layer 1: CONFIG (balance numbers), state, utils, accessors (~210 lines)
-engine.js           — Layers 2–6: economy, combat, AI, player handlers (~800 lines)
-render.js           — Layer 7: core in-game rendering + playBroadcast() (~380 lines)
-screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (~380 lines)
-multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe)
+config.js           — Layer 1: CONFIG (balance numbers), state, H stub, DCfg, utils, accessors
+economy.js          — Layer 2: incomes/upkeep/econTick + H: collect/explore/market/loan/repay
+combat.js           — Layer 3: resolveAttack/defPower/scudStrike/spyMission/deployNuke
+ai.js               — Layer 5: aiMicro/aiMacro/aiConsiderAttack/aiDiplomacy/aiNukeStep
+actions.js          — Layer 4+6: checkAll/win-lose, doBuild/doTrain helpers, spend/afterAction/
+                       endTurn(Resolve), remaining H handlers (build/train/attack/diplo/tech/…)
+render.js           — Layer 7: core in-game rendering + showBlast()/playBroadcast()
+tabs.js             — Layer 7b: the 7 tab content renderers (renderTabBuild…Diplo) + dispatcher
+screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (stays last UI script)
+multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe, loads last)
 tests.html          — browser smoke-test suite; open at localhost:8080/tests.html
+ci-run-tests.mjs    — headless Playwright runner for tests.html; used only by CI
+.github/workflows/tests.yml — GitHub Actions: syntax check + headless test run on push/PR
+.gitignore          — excludes node_modules/ + package*.json (CI-only, repo stays npm-less)
 FIREBASE-SETUP.md   — 5-min guide to wire up Firebase for online play
 old-TV.jpg          — vintage TV image; EVENT LOG is positioned inside its screen cut-out
 nuclear_blast.jpg   — full-screen flash asset used on any nuke detonation
 .nojekyll           — empty; prevents GitHub Pages Jekyll build
 ```
 
-Scripts load in order (`config.js` → `engine.js` → `render.js` → `screens.js` → `multiplayer.js`) and share one global scope — no `import/export`, no bundler. The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js`.
+Scripts load in order `config.js → economy.js → combat.js → ai.js → actions.js → render.js → tabs.js → screens.js → multiplayer.js` and share one global scope — no `import/export`, no bundler. `H` is declared as `const H={}` in config.js and accreted via `Object.assign(H,{...})` in economy.js and actions.js (config.js loads first, so `H` always exists when those run). The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js` — screens.js must stay the last **UI** script (multiplayer.js loads after it purely for its override hooks).
 
 ## Running / testing
 
 - **Run with a local server** (required for Twemoji flag images and the TV background): `python3 -m http.server 8080` then open `http://localhost:8080/`. Flags are blank on bare `file://` because the CDN asset fetch is blocked.
-- **Automated tests:** open `http://localhost:8080/tests.html` — 10 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard). All must be green before committing. The suite loads the real game in a hidden iframe and drives `H` handlers directly against live state.
+- **Automated tests:** open `http://localhost:8080/tests.html` — 26 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard) plus regression coverage for every v4.3.0+ fix (news-cap, diplo gold-loss, explore cost, turret cap, SCUD, resolveAttack stats shape, vassalize, IMF austerity, wipeout message, over-capacity message, theme cycling, attack overlay). All must be green before committing. The suite loads the real game in a hidden iframe and drives `H` handlers directly against live state.
+- **CI:** `.github/workflows/tests.yml` runs on every push/PR — a `syntax` job (`node --check` on every `.js` file) followed by a `browser` job that installs Playwright (CI-only dependency, never committed locally — see `.gitignore`), serves the repo, and runs `ci-run-tests.mjs` against `tests.html` headless. Fails the build on any ❌ or if "ALL n TESTS PASSED" doesn't appear.
 - **Verify a change manually:** pick a faction, take a few actions, watch the EVENT LOG + WORLD RANKING update.
 - **Hard-refresh** (Ctrl+Shift+R) after edits — the browser caches JS aggressively.
 - **Cheats for testing:** Konami code (↑↑↓↓←→←→BA) grants +9,999 gold. Useful for fast-forwarding to late-game states (nukes, coalition). Other shortcuts: Space=Collect, X=Explore, 1–7=tabs, Enter=End Turn, ?=Help, Esc=close overlay.
@@ -34,7 +43,7 @@ Scripts load in order (`config.js` → `engine.js` → `render.js` → `screens.
 
 ## Architecture
 
-The five JS files map 1-to-1 to the 9 layer comments inside them. Read layers top-to-bottom — each builds on the last.
+The nine JS files map to the 9 layer comments inside them (one or two files per layer). Read layers top-to-bottom — each builds on the last.
 
 ### config.js — Layer 1
 `CONFIG` holds **every** balance number (buildings, units, factions, techs, AI profiles, **difficulty levels**, `diploCost`). Tune gameplay here, not in logic. `G` is the single source of truth (one mutable game-state object); `UI` holds view-only state (`tab`, `attackTarget`, `difficulty`, `broadcast`). `newNation()` / `initGame()` build `G`.
@@ -45,36 +54,61 @@ The five JS files map 1-to-1 to the 9 layer comments inside them. Read layers to
 - `trainCost` (multiplier <1 = cheaper): applied in `unitGoldCost()` (engine.js) to infantry/tank/jet/marine batch cost. Example: China `trainCost:0.85` → 15% off all combat-unit training.
 
 **Units** (8 total in `CONFIG.units`): infantry, tank, jet, spy, turret, marine, scud, warhead.
-- `marine` — amphibious elite troops (atk 3, def 3, batch 5, 90g). Used by the Marine Assault attack mode which bypasses half of the defender's turret/bunker fortifications.
+- `marine` — amphibious elite troops (atk 3, def 3, batch 5, 90g). Used by the Marine Assault attack mode which bypasses half of the defender's turret/bunker fortifications. Counts toward `troopCap` (barracks cap) same as infantry/tank/jet.
+- `turret` — capped at 1 per acre of land (`turretCap = n=>n.land`, config.js). Applies to AI too.
+- `scud` — 900g (raised from 500 to curb building-razing cost-efficiency); increments the target's `hitThisCycle` on impact.
+
+**EXPLORE cost:** `50 + land*2` gold + 1 action (was free — a former infinite-land exploit). Yield still diminishes with land size.
+
+**Vassalize:** works whenever target `score < 25%` of yours, **regardless of war status** (previously required an active war, which could soft-lock the Domination path against defensive AIs that always sue for peace before dropping that low).
 
 **Diplomacy costs:** `CONFIG.diploCost = { ally:300, peace:200 }` — gold envoy fee deducted before the action spend(1). Show in button labels.
 
-**IMF state:** `G.imfRate` (starts 0.08, drifts 0.04–0.16 each turn); `n.debt` on each nation (only player debt is ever non-zero). `score()` subtracts `n.debt` so borrowed gold can't fake a win.
+**IMF state:** `G.imfRate` (starts 0.08, drifts 0.04–0.16 each turn); `n.debt` on each nation (only player debt is ever non-zero). `score()` subtracts `n.debt` so borrowed gold can't fake a win. **Austerity:** if `P().debt > incomes(P()).gold*2` for 3 consecutive turns (`G.imfStress` counter), the IMF seizes 30% of gold toward debt and spikes the rate to 16%.
+
+**Turn news buffer:** `G.turnEvents` is reset to `[]` at the top of `endTurnResolve()` and every `log()` call appends to it. `pickHeadlines(G.turnEvents)` (actions.js) curates the broadcast reel from it — immune to `G.log`'s 200-entry cap, unlike the old `G.log.slice()` approach it replaced. Picks 3–7 headlines per turn: up to 3 about the player + up to 4 about rivals, prioritized nuke > war > diplo > spy/intel > eco, deduped by text, with synthetic fillers (rank report, strongest rival, IMF/markets blurb) so quiet turns still get a reel.
 
 **Multiplayer state:** `G.activeSeat` (int, defaults 0) — which seat's turn it is; `G._ver` / `G._writer` — echo-prevention for Firebase sync.
 
-### engine.js — Layers 2–6
+### economy.js — Layer 2
 - **Economy** — `incomes()`, `upkeep()`, `econTick()` run per-nation each turn.
-- **IMF loans** — `H.loan(amt)` borrows gold + adds to `P().debt`; `H.repay(amt|'all')` pays down; `endTurn` accrues compound interest on debt and drifts `G.imfRate`.
+- **IMF loans** — `H.loan(amt)` borrows gold + adds to `P().debt`; `H.repay(amt|'all')` pays down; `endTurnResolve` (actions.js) accrues compound interest on debt and drifts `G.imfRate`.
+- Also owns `H.collect`, `H.explore`, `H.market` (appended via `Object.assign(H,{...})`).
+
+### combat.js — Layer 3
 - **Combat** — `resolveAttack(att, def, pct, mode)` where `mode` ∈ `'ground'|'air'|'marine'`:
   - `ground` — infantry+tanks, seizes land 12% + loot 10% + raze 1–2 bldgs.
   - `air` — jets only, razes 2–4 bldgs, no land, jets risk interception.
   - `marine` — marines only, bypasses half turrets/bunkers, seizes 10% land + loots 8%.
   - `defPower(n, mode)` varies by doctrine.
+  - **Return value:** `false` if the attack couldn't launch (no valid units); otherwise `{ win, mode, attLoss, defLoss, loot, land, razed }`. `H.attack` (actions.js) uses this to call `showAttackResult(mode, r)` — AI callers (`aiConsiderAttack`) ignore the return value.
 - **SCUD/nuke** — `scudStrike()`, `deployNuke()`. `deployNuke` calls `showBlast()` (render.js).
-- **Shared action helpers** — `doBuild`/`doTrain`/`doResearch` and their `*CostOk` guards. **Both the player and the AI call these** — keep them side-effect-only on `G`.
+- **Espionage** — `spyMission(att, def, mission)` where `mission` ∈ `'steal'|'sabotage'|'killpop'|'intel'`.
+
+### ai.js — Layer 5
 - **AI brains** — `aiMicro()` = one cheap move after each player action; `aiMacro()` = `DCfg().aiBudget` decisions per AI at end of turn. AI picks attack mode (ground/air/marine) based on available units.
-- **Player handlers** — the `H` object. Each key maps to a `data-a` attribute in the DOM.
+- `aiConsiderAttack`, `aiNukeStep`, `aiDiplomacy` — the three end-of-turn AI decision branches.
+
+### actions.js — Layers 4 + 6
+- **Shared action helpers** — `doBuild`/`doTrain`/`doResearch` and their `*CostOk` guards. **Both the player and the AI call these** — keep them side-effect-only on `G`.
+- **Endings** — `checkDestroyed`, `winGame`, `loseGame`, `checkAll` (called after every action and at end of turn).
+- **Player handlers** — the `H` object (declared in config.js, appended to here and in economy.js). Each key maps to a `data-a` attribute in the DOM.
 - **Turn split:** `endTurnResolve()` runs all synchronous logic and returns the highlight entries; `endTurn()` calls it then feeds highlights to `playBroadcast()` (or `finish()` if broadcast is off).
 - **COLLECT rates:** `[1.0, 0.75, 0.5, 0.25, 0.1]` per use this turn (resets in `endTurn`). Counter: `G.collectsThisTurn`.
 - **Diplomacy costs:** `H.diplo` deducts `CONFIG.diploCost.ally` or `.peace` gold before `spend(1)` on alliance/peace proposals.
 
 ### render.js — Layer 7 (core in-game only)
 `render()` rewrites the **entire** UI from `G` on every call. No partial DOM updates — mutate state, then call `render()`. Also contains:
-- `$` helper, `REL_ICON` constant, `showBlast()`, `playBroadcast()` — shared utilities.
-- `renderDefcon`, `renderHud`, `renderDetail`, `renderCmd`, `renderTabs`, `renderTabContent` — the main game panel.
+- `$` helper, `REL_ICON` constant, `showBlast()`, `showAttackResult()`, `playBroadcast()` — shared utilities.
+- `showAttackResult(mode, stats)` — player-attack-only full-screen overlay (`#attackOverlay`, bespoke like `#blastOverlay`, not in the `.overlay` bookkeeping list). Background image is `zzz.jpg`/`air_invasion.jpg`/`mar_assault.jpg` by mode; a bottom `.atk-bar` shows win/loss + casualties/loot/land/razed. Auto-fades after 3.5s; click/Enter/Escape dismisses early via a capture-phase listener (same `stopPropagation()` trick as `playBroadcast`, so Enter can't also end the turn).
+- `renderDefcon`, `renderHud`, `renderDetail`, `renderCmd`, `renderTabs` — the main game panel chrome. `renderTabContent` now lives in tabs.js.
 - `renderLog`, `renderRank` — sidebar/log.
 - `renderCmd` shows a "⏳ WAITING FOR …" banner when `MP.enabled && !MP.canAct()`.
+
+### tabs.js — Layer 7b
+- `intelStr`, `targetsOf` — shared tab helpers.
+- `renderTabBuild/Train/Market/Attack/Spy/Tech/Diplo` — one function per tab, each returns an HTML string for `$('tabContent')`.
+- `TAB_RENDERERS` dispatch map + `renderTabContent()` — the one-line dispatcher `render()` (render.js) calls.
 
 **Keyboard badge:** `renderTabs` adds `<span class="kbd">${i+1}</span>` before each tab label. `renderCmd` adds `<span class="kbd">␣</span>` / `<span class="kbd">X</span>` / `<span class="kbd">⏎</span>` to COLLECT / EXPLORE / END TURN.
 
@@ -119,11 +153,15 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `nasa` / `body.theme-nasa` — deep-space starfield with drift animation.
 - `vscode` / `body.theme-vscode` — VSCode-dark NEON palette with cyan/teal accents.
 
-`applyTheme(t)` is the only way to switch. Add a 4th theme: CSS `body.theme-X {}` block + a `.tpick` button in `renderFactionOverlay`.
+`applyTheme(t)` is the only way to switch. Add a 4th theme: CSS `body.theme-X {}` block + a `.tpick` button in `renderFactionOverlay`, and add it to the `T` array in `H.cycleTheme` (actions.js).
+
+**Switching mid-game:** the 🎨 button is static HTML in `#topbar` (index.html) — it survives `render()` because `render()` only rewrites `#defcon-inner`/`#hud`, never the static header buttons. `H.cycleTheme` steps through `['amber','nasa','vscode']` via `applyTheme`; works before and during a game. The start-screen `.tpick` picker (renderFactionOverlay) still works too — both call the same `applyTheme`.
 
 ### TV frame (EVENT LOG)
 
 `#log` (`.tv-screen`) sits inside `.tv-frame` which displays `old-TV.jpg` as a `background-size:100% 100%` image. The glass overlay (`.tv-screen`) is absolutely positioned at `top:12%;left:12%;right:27%;bottom:22%` — these insets align with the screen cut-out of the 614×427 px JPEG. Wood control panel occupies the right ~26% of the image.
+
+**Responsive swap:** `@media (min-width:841px) and (orientation:landscape)` (styles.css, near the bottom) swaps `.tv-frame`'s background to `tv-landcape-new.png` (a flat-screen TV, 495×363 px, no side control panel) with its own insets `top:8%;left:4%;right:4%;bottom:22%`. The two inset sets are **not interchangeable** — each is tuned to its image's bezel geometry. Adjusting either image requires re-tuning its matching inset block visually (verified via browser screenshot at both a wide and narrow viewport).
 
 ### Key conventions when editing
 
@@ -132,7 +170,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - **New building/unit/tech/faction = a CONFIG entry** (config.js); render loops iterate `CONFIG` generically. New factions also need a `tip:` field and must use only the 7 wired bonus keys. New units need to be added to `newNation.army`, `troopCnt` (if combat), and `UW` description map (render.js TRAIN tab).
 - **Player is `P()`** (`G.nations[MP.seat]` in MP, `G.nations[0]` in SP). Never hardcode `G.nations[0]`.
 - **Win/lose flows through `checkDestroyed` → `checkAll`.** Never set `G.over` directly.
-- **Overlays:** `menuOverlay`, `helpOverlay`, `keysOverlay`, `firstMovesOverlay`, `blastOverlay`, `overOverlay`, `statsOverlay`, `broadcastOverlay`, `lobbyOverlay`. Every new overlay must be registered in `closeOverlay` (engine.js), `loadGame`, Esc key handler, `renderOver()` hide list, and any button that opens it.
+- **Overlays:** `menuOverlay`, `helpOverlay`, `keysOverlay`, `firstMovesOverlay`, `overOverlay`, `statsOverlay`, `broadcastOverlay`, `lobbyOverlay`. Every new overlay in this list must be registered in `H.closeOverlay` (actions.js), `H.loadGame`, the Esc key handler, `renderOver()` hide list, and any button that opens it. **Bespoke exception:** `blastOverlay` and `attackOverlay` are self-managing (own timeout + capture-phase Esc/Enter/click dismiss) and are deliberately NOT in that bookkeeping list — they can never get stuck open.
 - **Difficulty gates:** use `DCfg()` (engine.js) — never hardcode threshold numbers.
 - **Attack mode:** always pass `mode` to `resolveAttack(att,def,pct,mode)`. AI picks mode in `aiConsiderAttack`. The three modes use distinct unit pools and distinct `defPower(n,mode)` formulas.
 
@@ -144,6 +182,12 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.1.0-fix-hoisting` — fix: multiplayer.js function declarations → assignments (killed silent infinite recursion on every action + Enter)
 - `v4.1.1-fix-reel` — fix: World News reel holds on last headline with CONTINUE ▸ (Enter) gate instead of auto-closing
 - `v4.1.2-test-suite` — test: iframe-driven smoke-test suite in tests.html (10 cases, all green)
+- `v4.2.0-modular` — refactor: engine.js/render.js split into economy.js/combat.js/ai.js/actions.js/tabs.js (9 files total, same global scope, no logic changes)
+- `v4.3.0-balance` — fix: news-buffer 200-cap bug, diplo gold-loss-when-broke bug, wipeout win message, EXPLORE cost, turret cap, SCUD cost+hitThisCycle, IMF austerity, vassalize-without-war, over-capacity messages, marine barracks-cap hole, dead code removed
+- `v4.4.0-news` — feat: World News reel now shows 3-7 curated headlines/turn (was 1-2) via `pickHeadlines()`
+- `v4.5.0-attack-cinema` — feat: player attacks show a full-screen result image (ground/air/marine) + casualty bar, auto-fades 3.5s
+- `v4.6.0-ui` — feat: 🎨 topbar theme switcher (works mid-game), responsive TV frame image, sleek full-width menu buttons
+- `v5.0.0` — TOTAL OVERHAUL: 9-file modularization, 11 balance/logic fixes, 3-7 headline news reel, attack-cinema overlays, UI polish, 26-test suite + GitHub Actions CI
 
 ## Conventions
 

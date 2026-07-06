@@ -208,6 +208,166 @@
         throw new Error(`MP.enabled = ${X.MP.enabled}, expected false`);
     });
 
+    // ── 11 ── news buffer survives the 200-entry G.log cap ────────
+    test('news buffer survives 200-entry log cap  [v4.3.0 regression]', ()=>{
+      reset();
+      for(let i=0; i<250; i++) W.log('war', 'filler event '+i);
+      const highlights = W.endTurnResolve();
+      if(!(highlights.length > 0)) throw new Error('highlights empty after log overflowed its 200-entry cap');
+    });
+
+    // ── 12 ── diplo envoy gold is not lost when out of actions ────
+    test('H.diplo ally with 0 actions loses no gold  [v4.3.0 regression]', ()=>{
+      reset();
+      X.G.actions = 0;
+      const rival = firstRival();
+      const g0 = X.P().res.gold;
+      X.H.diplo(rival.id, 'ally');
+      eq(X.P().res.gold, g0, 'gold unchanged when out of actions');
+    });
+
+    // ── 13 ── EXPLORE now costs scaling gold ───────────────────────
+    test('H.explore deducts scaling gold cost', ()=>{
+      reset();
+      const land0 = X.P().land, g0 = X.P().res.gold, cost = 50 + land0*2;
+      X.H.explore();
+      eq(X.P().res.gold, g0 - cost, 'gold after explore');
+      if(!(X.P().land > land0)) throw new Error('land did not increase');
+    });
+
+    // ── 14 ── turret cap blocks training past 1/acre ───────────────
+    test('turret cap blocks training past land', ()=>{
+      reset();
+      X.P().army.turret = X.P().land;   // already at cap
+      const t0 = X.P().army.turret;
+      X.H.train('turret');
+      eq(X.P().army.turret, t0, 'turret count unchanged at cap');
+    });
+
+    // ── 15 ── SCUD costs 900g and marks hitThisCycle ────────────────
+    test('SCUD costs 900g and increments target hitThisCycle', ()=>{
+      reset();
+      eq(X.CONFIG.units.scud.g, 900, 'CONFIG.units.scud.g');
+      const rival = firstRival();
+      X.P().army.scud = 5;
+      X.UI.attackTarget = rival.id;
+      const h0 = rival.hitThisCycle || 0;
+      X.H.scud();
+      const h1 = X.G.nations.find(n=>n.id===rival.id).hitThisCycle || 0;
+      if(!(h1 > h0)) throw new Error('hitThisCycle did not increment after SCUD strike');
+    });
+
+    // ── 16 ── resolveAttack returns a stats object ──────────────────
+    test('resolveAttack() returns a stats object, not a bare boolean', ()=>{
+      reset();
+      const rival = firstRival();
+      const r = W.resolveAttack(X.P(), rival, 1.0, 'ground');
+      if(!r || typeof r !== 'object') throw new Error('resolveAttack did not return an object');
+      for(const k of ['win','mode','attLoss','defLoss','loot','land','razed'])
+        if(!(k in r)) throw new Error('missing key on result: '+k);
+    });
+
+    // ── 17 ── vassalize works below 25% score without a war ─────────
+    test('vassalize succeeds below 25% score without an active war', ()=>{
+      reset();
+      const rival = firstRival();
+      rival.res.gold=0; rival.res.pop=1; rival.land=1; rival.techs=[];
+      rival.army={infantry:0,tank:0,jet:0,spy:0,turret:0,marine:0,scud:0,warhead:0};
+      // keep 1 building alive — zeroing all buildings would trigger checkDestroyed()
+      // inside afterAction() and wipe the relation we're trying to observe
+      rival.b={oilField:0,farm:1,factory:0,bank:0,barracks:0,bunker:0,lab:0,nuclearFacility:0};
+      X.H.diplo(rival.id, 'vassal');   // relation is 'peace' — no war declared
+      eq(X.P().relations[rival.id], 'vassal', 'relation after vassalize attempt');
+    });
+
+    // ── 18 ── showAttackResult renders the overlay ───────────────────
+    test('showAttackResult() shows the attack overlay', ()=>{
+      reset();
+      if(typeof W.showAttackResult !== 'function') throw new Error('showAttackResult is not defined');
+      W.showAttackResult('ground', {win:true, attLoss:1, defLoss:2, loot:3, land:4, razed:[]});
+      const el = W.document.getElementById('attackOverlay');
+      if(!el.classList.contains('show')) throw new Error('#attackOverlay did not get the .show class');
+    });
+
+    // ── 19 ── H.cycleTheme cycles the body theme class ────────────────
+    test('H.cycleTheme() cycles amber → nasa → vscode → amber', ()=>{
+      reset();
+      W.applyTheme('amber');
+      X.H.cycleTheme();
+      if(!W.document.body.classList.contains('theme-nasa')) throw new Error('did not cycle to nasa');
+      X.H.cycleTheme();
+      if(!W.document.body.classList.contains('theme-vscode')) throw new Error('did not cycle to vscode');
+      X.H.cycleTheme();
+      if(W.document.body.classList.contains('theme-nasa') || W.document.body.classList.contains('theme-vscode'))
+        throw new Error('did not cycle back to amber');
+    });
+
+    // ── 20 ── MP overrides remain assignments, not declarations ───────
+    test('MP overrides are assignments  [v4.1.0 hoisting regression]', ()=>{
+      const endTurnSrc = String(W.endTurn), afterActionSrc = String(W.afterAction);
+      if(!endTurnSrc.includes('MP.enabled')) throw new Error('endTurn no longer contains the MP wrapper logic');
+      if(!afterActionSrc.includes('MP.push')) throw new Error('afterAction no longer contains MP.push()');
+    });
+
+    // ── 21 ── all 7 tabs switch without throwing ──────────────────────
+    test('all 7 tabs render without throw', ()=>{
+      reset();
+      for(const k of ['build','train','market','attack','spy','tech','diplo']){
+        X.H.tab(k);
+        eq(X.UI.tab, k, 'UI.tab after H.tab("'+k+'")');
+      }
+    });
+
+    // ── 22 ── IMF loan + repay round-trip ──────────────────────────────
+    test('IMF loan + repay(\'all\') round-trip', ()=>{
+      reset();
+      X.H.loan('1000');
+      eq(X.P().debt, 1000, 'debt after loan');
+      X.H.repay('all');
+      eq(X.P().debt, 0, 'debt after repay all');
+    });
+
+    // ── 23 ── black market buy/sell oil ────────────────────────────────
+    test('market buy/sell oil moves gold and oil correctly', ()=>{
+      reset();
+      const lot=X.CONFIG.market.lot, buyP=X.CONFIG.market.oil.buy, sellP=X.CONFIG.market.oil.sell;
+      const o0=X.P().res.oil, g0=X.P().res.gold;
+      X.H.market('oil','buy');
+      eq(X.P().res.oil, o0+lot, 'oil after buy');
+      eq(X.P().res.gold, g0-lot*buyP, 'gold after buy');
+      const o1=X.P().res.oil, g1=X.P().res.gold;
+      X.H.market('oil','sell');
+      eq(X.P().res.oil, o1-lot, 'oil after sell');
+      eq(X.P().res.gold, g1+lot*sellP, 'gold after sell');
+    });
+
+    // ── 24 ── IMF austerity fires after 3 stress turns ──────────────────
+    test('IMF austerity seizure fires after 3 consecutive over-leveraged turns', ()=>{
+      reset();
+      X.P().debt = 999999999;   // guarantees debt > 2× income every turn
+      for(let i=0; i<3; i++) W.endTurnResolve();
+      const fired = X.G.log.some(e=>e.text.includes('AUSTERITY'));
+      if(!fired) throw new Error('no AUSTERITY log entry found after 3 over-leveraged turns');
+    });
+
+    // ── 25 ── domination wipeout gets its own victory message ───────────
+    test('domination wipeout uses a distinct win message  [v4.3.0 fix]', ()=>{
+      reset();
+      for(const n of X.G.nations) if(!n.isPlayer) n.alive=false;
+      W.checkAll();
+      if(!X.G.over) throw new Error('game should be over after wiping out all rivals');
+      if(X.G.result.msg.includes('bent 4 of 6')) throw new Error('wipeout victory used the wrong (bloc) win message');
+    });
+
+    // ── 26 ── over-capacity training gives a specific message ───────────
+    test('training past barracks capacity logs OVER CAPACITY, not a generic failure', ()=>{
+      reset();
+      X.P().army.infantry = X.CONFIG.actionsPerTurn > 0 ? (100 + X.P().b.barracks*100) + 100 : 0; // over troopCap
+      X.H.train('infantry');
+      if(!X.G.log[0].text.includes('OVER CAPACITY'))
+        throw new Error('expected an OVER CAPACITY message, got: '+X.G.log[0].text);
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
