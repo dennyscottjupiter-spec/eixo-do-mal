@@ -107,6 +107,36 @@ function spend(cost){
 }
 function afterAction(){ aiMicro(); checkAll(); render(); }
 
+/* Pick 3-7 headlines for the World News reel: up to 3 about the player,
+   up to 4 about rivals, priority nukes>wars>diplo>spy/intel>eco, with
+   synthetic fillers so quiet turns still get a reel. */
+function pickHeadlines(evs){
+  const me=nm(P()), alive=G.nations.filter(n=>n.alive);
+  const pri=e=>{
+    const m=e.text.includes(me);
+    if(e.type==='nuke') return m?0:1;
+    if(e.type==='war')  return m?0:2;
+    if(e.type==='diplo')return m?2:3;
+    if(e.type==='spy'||e.type==='intel') return m?3:4;
+    if(e.type==='eco')  return m?4:5;
+    return 9;
+  };
+  const pool=[...new Map(evs.filter(e=>pri(e)<9).map(e=>[e.text,e])).values()]; // type filter + dedupe
+  const mine =pool.filter(e=> e.text.includes(me)).sort((a,b)=>pri(a)-pri(b)).slice(0,3);
+  const rival=pool.filter(e=>!e.text.includes(me)).sort((a,b)=>pri(a)-pri(b)).slice(0,4);
+  const picks=[...mine,...rival];
+  if(!mine.length) picks.push({t:G.turn,type:'intel',text:`📊 WORLD DESK: ${me} holds #${rankOf(P())} of ${alive.length} powers this turn.`});
+  if(picks.length<3){
+    const top=alive.filter(n=>!n.isPlayer).sort((a,b)=>rawPower(b)-rawPower(a))[0];
+    if(top) picks.push({t:G.turn,type:'intel',text:`⚔ ARMS RACE: ${nm(top)} now fields the strongest rival military.`});
+  }
+  if(picks.length<3){
+    const rich=alive.filter(n=>!n.isPlayer).sort((a,b)=>b.res.gold-a.res.gold)[0];
+    if(rich) picks.push({t:G.turn,type:'eco',text:`🏦 MARKETS: IMF rate ${((G.imfRate||0.08)*100).toFixed(1)}% — ${nm(rich)} is the wealthiest rival.`});
+  }
+  return picks.sort((a,b)=>pri(a)-pri(b)).slice(0,7);
+}
+
 function endTurnResolve(){
   G.turnEvents=[];
   G.collectsThisTurn=0;
@@ -156,9 +186,8 @@ function endTurnResolve(){
   G.imfRate=clamp((G.imfRate||0.08)+(rnd()-0.5)*0.04,0.04,0.16);
   G.turn++; G.actions=CONFIG.actionsPerTurn;
   log('sys',`— TURN ${G.turn} — Your rivals have acted. You have ${CONFIG.actionsPerTurn} fresh actions.`);
-  // collect highlight entries buffered this turn — immune to the 200-entry G.log cap
-  const highlights=G.turnEvents.filter(e=>['war','nuke','diplo','intel'].includes(e.type));
-  return highlights;
+  // curated 3-7 headline reel — immune to the 200-entry G.log cap
+  return pickHeadlines(G.turnEvents);
 }
 
 function endTurn(){

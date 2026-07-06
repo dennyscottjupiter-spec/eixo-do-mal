@@ -62,7 +62,7 @@ The nine JS files map to the 9 layer comments inside them (one or two files per 
 
 **IMF state:** `G.imfRate` (starts 0.08, drifts 0.04–0.16 each turn); `n.debt` on each nation (only player debt is ever non-zero). `score()` subtracts `n.debt` so borrowed gold can't fake a win. **Austerity:** if `P().debt > incomes(P()).gold*2` for 3 consecutive turns (`G.imfStress` counter), the IMF seizes 30% of gold toward debt and spikes the rate to 16%.
 
-**Turn news buffer:** `G.turnEvents` is reset to `[]` at the top of `endTurnResolve()` and every `log()` call appends to it. `endTurnResolve` filters it (not `G.log`) for the broadcast highlights — this is immune to `G.log`'s 200-entry cap, unlike the old `G.log.slice()` approach it replaced.
+**Turn news buffer:** `G.turnEvents` is reset to `[]` at the top of `endTurnResolve()` and every `log()` call appends to it. `pickHeadlines(G.turnEvents)` (actions.js) curates the broadcast reel from it — immune to `G.log`'s 200-entry cap, unlike the old `G.log.slice()` approach it replaced. Picks 3–7 headlines per turn: up to 3 about the player + up to 4 about rivals, prioritized nuke > war > diplo > spy/intel > eco, deduped by text, with synthetic fillers (rank report, strongest rival, IMF/markets blurb) so quiet turns still get a reel.
 
 **Multiplayer state:** `G.activeSeat` (int, defaults 0) — which seat's turn it is; `G._ver` / `G._writer` — echo-prevention for Firebase sync.
 
@@ -174,6 +174,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.1.2-test-suite` — test: iframe-driven smoke-test suite in tests.html (10 cases, all green)
 - `v4.2.0-modular` — refactor: engine.js/render.js split into economy.js/combat.js/ai.js/actions.js/tabs.js (9 files total, same global scope, no logic changes)
 - `v4.3.0-balance` — fix: news-buffer 200-cap bug, diplo gold-loss-when-broke bug, wipeout win message, EXPLORE cost, turret cap, SCUD cost+hitThisCycle, IMF austerity, vassalize-without-war, over-capacity messages, marine barracks-cap hole, dead code removed
+- `v4.4.0-news` — feat: World News reel now shows 3-7 curated headlines/turn (was 1-2) via `pickHeadlines()`
 
 ## Conventions
 
