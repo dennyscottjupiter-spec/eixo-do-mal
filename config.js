@@ -68,7 +68,7 @@ const CONFIG = {
                  train:{infantry:1,tank:1,jet:1,marine:.7,spy:1}, ratio:1.2, spy:.30, acceptAlly:.40 }
   },
   bootLines: [
-    'EIXO-OS v2.3 ... terminal link established.',
+    'EIXO-OS v5.0 ... terminal link established.',
     'Satellite uplink: 6 rogue states detected.',
     'UN sanctions in effect. Nobody cares.',
     'Your reign begins. The world is watching.'

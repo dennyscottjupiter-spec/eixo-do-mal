@@ -122,7 +122,7 @@ function renderDefcon(){
   const w=warsCount(), d=clamp(5-w,1,5);
   const blocks=Array.from({length:5},(_,i)=>i<(6-d)?'■':'□').join('');
   $('defcon-inner').innerHTML=
-    `<span class="brand">EIXO DO MAL <small>// WORLD DOMINATION TERMINAL v2.3</small></span>`+
+    `<span class="brand">EIXO DO MAL <small>// WORLD DOMINATION TERMINAL v5.0</small></span>`+
     `<span class="dstat d${d}">DEFCON ${d} [${blocks}] ${w} active war${w===1?'':'s'}</span>`+
     `<span class="dstat">${fb(P()).flag} ${nm(P()).toUpperCase()} · TURN <b>${G.turn}</b><span class="cursor"></span></span>`;
 }

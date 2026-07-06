@@ -4,10 +4,17 @@ A 2003-style amber-phosphor text terminal strategy game. Six rogue nations, one 
 
 ## How to play locally
 
-Double-click `index.html` — no server needed (plain `<script src>`).
+Run a local server (required for Twemoji flag icons and the TV background image):
+
+```
+python3 -m http.server 8080
+```
+
+Then open `http://localhost:8080/`. Flags/background render blank on bare `file://` because the CDN asset fetch is blocked.
 
 **Keyboard shortcuts**
 - `Enter` — end turn
+- `Space` — collect income · `X` — explore land · `1`–`7` — switch tabs · `?` — help
 - `↑↑↓↓←→←→BA` (Konami code) — +9,999 gold cheat
 
 ## How to deploy to GitHub Pages
@@ -18,25 +25,42 @@ Double-click `index.html` — no server needed (plain `<script src>`).
 
 The `.nojekyll` file in this repo tells GitHub Pages to skip Jekyll processing, which keeps asset paths clean.
 
+Live: https://dennyscottjupiter-spec.github.io/eixo-do-mal/
+
+## Testing
+
+Open `http://localhost:8080/tests.html` — a 26-case browser smoke suite that drives the real game in a hidden iframe. All green before every commit. GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headlessly on every push/PR.
+
 ## File structure
 
 ```
-index.html   — markup only (links to styles.css + game.js)
-styles.css   — amber CRT design tokens, layout, widgets
-game.js      — entire game engine: CONFIG, economy, combat, AI, rendering
-.nojekyll    — empty; prevents GitHub Pages Jekyll build
+index.html          — markup only; links all JS files + styles.css
+styles.css           — design tokens, layout, widgets, 3 themes, TV frame
+config.js            — CONFIG (balance numbers), state, H stub, DCfg, utils
+economy.js           — incomes/upkeep/econTick + collect/explore/market/loan/repay
+combat.js            — resolveAttack/defPower/scudStrike/spyMission/deployNuke
+ai.js                — AI decision brains (aiMicro/aiMacro/aiConsiderAttack/...)
+actions.js           — win/lose flow, shared build/train/research helpers, turn loop,
+                        remaining player action handlers (H)
+render.js            — core in-game rendering, showBlast()/showAttackResult()/playBroadcast()
+tabs.js              — the 7 tab content renderers
+screens.js           — overlays, boot screen, click/keyboard wiring, bootstrap
+multiplayer.js       — Firebase Realtime Database online multiplayer (additive, SP-safe)
+tests.html           — browser smoke-test suite (open at localhost:8080/tests.html)
+ci-run-tests.mjs     — headless Playwright runner for tests.html, used by CI only
+.github/workflows/   — GitHub Actions: syntax check + headless test run
+.nojekyll            — empty; prevents GitHub Pages Jekyll build
 ```
+
+Nine JS files, no build step, no bundler — plain `<script src>` tags sharing one global scope. See `CLAUDE.md` for the full developer guide.
 
 ## Win conditions
 
 | Mode | Condition |
 |------|-----------|
-| Normal — Domination | You + vassals + allies ≥ 4 of 6 nations |
-| Normal — Nuclear | Deploy warhead while ranked #1 |
-| Easy | Reach $60,000 networth as #1, or eliminate all rivals |
+| Domination | Ranked #1 + you/allies/vassals ≥ 4 of 6 nations, with at least 1 conquered vassal (or eliminate every rival) |
+| Nuclear | Deploy a warhead while ranked #1 |
 
 ## Architecture (quick ref)
 
-`game.js` is organized as 8 explicitly-commented layers: CONFIG → Economy → Combat → Shared helpers → AI → Player handlers → Rendering → Wiring. Read the file top-to-bottom — each layer builds on the last.
-
-See `CLAUDE.md` for the full developer guide.
+Nine files map to the 9 layer comments inside them — economy, combat, AI, shared action helpers, player handlers, core rendering, tab rendering, overlays/wiring, and multiplayer. Load order matters: `config → economy → combat → ai → actions → render → tabs → screens → multiplayer`. Read `CLAUDE.md` for the full developer guide.

@@ -20,6 +20,9 @@ tabs.js             — Layer 7b: the 7 tab content renderers (renderTabBuild…
 screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (stays last UI script)
 multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe, loads last)
 tests.html          — browser smoke-test suite; open at localhost:8080/tests.html
+ci-run-tests.mjs    — headless Playwright runner for tests.html; used only by CI
+.github/workflows/tests.yml — GitHub Actions: syntax check + headless test run on push/PR
+.gitignore          — excludes node_modules/ + package*.json (CI-only, repo stays npm-less)
 FIREBASE-SETUP.md   — 5-min guide to wire up Firebase for online play
 old-TV.jpg          — vintage TV image; EVENT LOG is positioned inside its screen cut-out
 nuclear_blast.jpg   — full-screen flash asset used on any nuke detonation
@@ -31,7 +34,8 @@ Scripts load in order `config.js → economy.js → combat.js → ai.js → acti
 ## Running / testing
 
 - **Run with a local server** (required for Twemoji flag images and the TV background): `python3 -m http.server 8080` then open `http://localhost:8080/`. Flags are blank on bare `file://` because the CDN asset fetch is blocked.
-- **Automated tests:** open `http://localhost:8080/tests.html` — 10 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard). All must be green before committing. The suite loads the real game in a hidden iframe and drives `H` handlers directly against live state.
+- **Automated tests:** open `http://localhost:8080/tests.html` — 26 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard) plus regression coverage for every v4.3.0+ fix (news-cap, diplo gold-loss, explore cost, turret cap, SCUD, resolveAttack stats shape, vassalize, IMF austerity, wipeout message, over-capacity message, theme cycling, attack overlay). All must be green before committing. The suite loads the real game in a hidden iframe and drives `H` handlers directly against live state.
+- **CI:** `.github/workflows/tests.yml` runs on every push/PR — a `syntax` job (`node --check` on every `.js` file) followed by a `browser` job that installs Playwright (CI-only dependency, never committed locally — see `.gitignore`), serves the repo, and runs `ci-run-tests.mjs` against `tests.html` headless. Fails the build on any ❌ or if "ALL n TESTS PASSED" doesn't appear.
 - **Verify a change manually:** pick a faction, take a few actions, watch the EVENT LOG + WORLD RANKING update.
 - **Hard-refresh** (Ctrl+Shift+R) after edits — the browser caches JS aggressively.
 - **Cheats for testing:** Konami code (↑↑↓↓←→←→BA) grants +9,999 gold. Useful for fast-forwarding to late-game states (nukes, coalition). Other shortcuts: Space=Collect, X=Explore, 1–7=tabs, Enter=End Turn, ?=Help, Esc=close overlay.
@@ -183,6 +187,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.4.0-news` — feat: World News reel now shows 3-7 curated headlines/turn (was 1-2) via `pickHeadlines()`
 - `v4.5.0-attack-cinema` — feat: player attacks show a full-screen result image (ground/air/marine) + casualty bar, auto-fades 3.5s
 - `v4.6.0-ui` — feat: 🎨 topbar theme switcher (works mid-game), responsive TV frame image, sleek full-width menu buttons
+- `v5.0.0` — TOTAL OVERHAUL: 9-file modularization, 11 balance/logic fixes, 3-7 headline news reel, attack-cinema overlays, UI polish, 26-test suite + GitHub Actions CI
 
 ## Conventions
 
