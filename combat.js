@@ -33,12 +33,16 @@ function destroyRandomBuilding(n){
   n.b[key]--; return CONFIG.buildings[key].n;
 }
 
-/* Resolve an attack. mode: 'ground' | 'air' | 'marine' */
+/* Resolve an attack. mode: 'ground' | 'air' | 'marine'.
+   Returns false if the attack could not be launched (no valid units),
+   otherwise { win, mode, attLoss, defLoss, loot, land, razed }. */
 function resolveAttack(att,def,pct,mode){
   mode=mode||'ground';
   setWar(att,def);
   def.lastAttackedBy = att.id;
   def.hitThisCycle = (def.hitThisCycle||0)+1;
+  const cnt=n=>n.army.infantry+n.army.tank+n.army.jet+n.army.marine;
+  const a0=cnt(att), d0=cnt(def);
 
   // build commit pool by mode
   let commit={};
@@ -55,6 +59,7 @@ function resolveAttack(att,def,pct,mode){
 
   const ap=atkPower(att,commit)*(0.9+rnd()*0.2);
   const dp=defPower(def,mode)  *(0.9+rnd()*0.2);
+  const stats=()=>({ attLoss:a0-cnt(att), defLoss:d0-cnt(def) });
 
   if(ap>dp){
     // ---- WIN ----
@@ -68,7 +73,7 @@ function resolveAttack(att,def,pct,mode){
       att.morale=clamp(att.morale+8,20,150); def.morale=clamp(def.morale-12,20,150);
       log('war',`✈️ ${nm(att)} AIR STRIKE SUCCESS — ${nm(def)}'s air defenses failed! Lost ${jetLoss} jets to interception.`+
           (destroyed.length?` Razed: ${destroyed.join(', ')}.`:' No buildings hit.'));
-      checkDestroyed(def); return true;
+      checkDestroyed(def); return { win:true, mode, ...stats(), loot:0, land:0, razed:destroyed };
     } else if(mode==='marine'){
       // marine: seize land 10%, loot 8%, raze 1–2 buildings, bypasses fortifications
       lossCommit(att,commit,0.15); lossAll(def,0.25,['infantry','tank','marine']);
@@ -79,7 +84,7 @@ function resolveAttack(att,def,pct,mode){
       att.morale=clamp(att.morale+10,20,150); def.morale=clamp(def.morale-15,20,150);
       log('war',`⚓ ${nm(att)} MARINE LANDING SUCCESS — amphibious forces bypassed ${nm(def)}'s fortifications! Looted ${fmt(loot)} gold, seized ${grab} acres`+
           (destroyed.length?`. Razed: ${destroyed.join(', ')}.`:'.'));
-      checkDestroyed(def); return true;
+      checkDestroyed(def); return { win:true, mode, ...stats(), loot, land:grab, razed:destroyed };
     } else {
       // ground: seize land 12%, loot 10%, raze 1–2 buildings
       lossCommit(att,commit,0.12); lossAll(def,0.30,['infantry','tank','jet']);
@@ -90,7 +95,7 @@ function resolveAttack(att,def,pct,mode){
       att.morale=clamp(att.morale+10,20,150); def.morale=clamp(def.morale-15,20,150);
       log('war',`⚔️ ${nm(att)} WON — broke through ${nm(def)}'s defenses! Looted ${fmt(loot)} gold and seized ${grab} acres`+
           (destroyed.length?`. Razed: ${destroyed.join(', ')}.`:'.'));
-      checkDestroyed(def); return true;
+      checkDestroyed(def); return { win:true, mode, ...stats(), loot, land:grab, razed:destroyed };
     }
   } else {
     // ---- LOSS ----
@@ -108,7 +113,7 @@ function resolveAttack(att,def,pct,mode){
       att.morale=clamp(att.morale-15,20,150); def.morale=clamp(def.morale+10,20,150);
       log('war',`🛡️ ${nm(def)} DEFENDED — repelled ${nm(att)}'s assault. The attackers retreated with heavy losses.`);
     }
-    checkDestroyed(att); return false;
+    checkDestroyed(att); return { win:false, mode, ...stats(), loot:0, land:0, razed:[] };
   }
 }
 

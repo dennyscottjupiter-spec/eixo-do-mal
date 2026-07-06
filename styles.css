@@ -199,6 +199,21 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 }
 #blastOverlay.blast-show{opacity:1;pointer-events:auto}
 #blastOverlay.blast-fade{opacity:0;transition:opacity .6s ease}
+/* ============ ATTACK-RESULT OVERLAY (player attacks only) ============ */
+#attackOverlay{
+  position:fixed;inset:0;z-index:61;
+  background:#000 center/cover no-repeat;
+  opacity:0;transition:opacity .2s ease;pointer-events:none;
+}
+#attackOverlay.show{opacity:1;pointer-events:auto;cursor:pointer}
+.atk-bar{
+  position:absolute;left:0;right:0;bottom:0;
+  background:rgba(8,6,2,.85);border-top:2px solid var(--amber-dim);
+  padding:12px 18px;text-align:center;letter-spacing:2px;font-size:15px;font-weight:bold;
+  text-shadow:0 0 8px rgba(240,192,64,.4);
+}
+.atk-bar.g{color:var(--green);border-top-color:var(--green)}
+.atk-bar.r{color:var(--red);border-top-color:var(--red)}
 /* ============ END-GAME STATS TABLE ============ */
 .statab{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
 .statab th{color:var(--amber-dim);letter-spacing:1px;padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}

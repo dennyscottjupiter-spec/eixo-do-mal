@@ -300,7 +300,8 @@ Object.assign(H, {
     }
     if(!spend(2)) return;
     P().opsThisTurn[t.id]=(ops)+1;
-    resolveAttack(P(),t,parseInt(p,10)/100,mode);
+    const r=resolveAttack(P(),t,parseInt(p,10)/100,mode);
+    if(r) showAttackResult(mode,r);
     afterAction();
   },
   scud:()=>{

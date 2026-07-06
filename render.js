@@ -24,6 +24,38 @@ function showBlast(){
   }, 2200);
 }
 
+/* Full-screen attack-result overlay — player attacks only. mode: 'ground'|'air'|'marine'.
+   stats: { win, attLoss, defLoss, loot, land, razed } from resolveAttack(). */
+function showAttackResult(mode,s){
+  const el=$('attackOverlay');
+  if(!el) return;
+  const IMG={ ground:'zzz.jpg', air:'air_invasion.jpg', marine:'mar_assault.jpg' };
+  el.style.backgroundImage=`url('./${IMG[mode]||IMG.ground}')`;
+  const bits=[`enemy losses ${fmt(s.defLoss)}`,`your losses ${fmt(s.attLoss)}`];
+  if(s.loot) bits.push(`looted ${fmt(s.loot)}💰`);
+  if(s.land) bits.push(`seized ${fmt(s.land)} acres`);
+  if(s.razed && s.razed.length) bits.push(`razed ${s.razed.length} bldg${s.razed.length>1?'s':''}`);
+  el.innerHTML=`<div class="atk-bar ${s.win?'g':'r'}">${s.win?'⚔ VICTORY':'🛡 REPELLED'} — ${bits.join(' · ')}</div>`;
+
+  clearTimeout(showAttackResult._t);
+  function onKey(ev){
+    if(ev.key==='Enter'||ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); hide(); }
+  }
+  function hide(){
+    clearTimeout(showAttackResult._t);
+    document.removeEventListener('keydown', onKey, true);
+    el.removeEventListener('click', hide);
+    el.classList.remove('show');
+    setTimeout(()=>el.classList.add('hidden'), 300);
+  }
+  el.classList.remove('hidden');
+  void el.offsetWidth; // force reflow so CSS transition replays
+  el.classList.add('show');
+  el.addEventListener('click', hide);
+  document.addEventListener('keydown', onKey, true);
+  showAttackResult._t = setTimeout(hide, 3500);
+}
+
 /* Full-screen World News broadcast reel — plays highlighted turn events one by one */
 function playBroadcast(lines, done){
   const el=$('broadcastOverlay');

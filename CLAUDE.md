@@ -77,6 +77,7 @@ The nine JS files map to the 9 layer comments inside them (one or two files per 
   - `air` — jets only, razes 2–4 bldgs, no land, jets risk interception.
   - `marine` — marines only, bypasses half turrets/bunkers, seizes 10% land + loots 8%.
   - `defPower(n, mode)` varies by doctrine.
+  - **Return value:** `false` if the attack couldn't launch (no valid units); otherwise `{ win, mode, attLoss, defLoss, loot, land, razed }`. `H.attack` (actions.js) uses this to call `showAttackResult(mode, r)` — AI callers (`aiConsiderAttack`) ignore the return value.
 - **SCUD/nuke** — `scudStrike()`, `deployNuke()`. `deployNuke` calls `showBlast()` (render.js).
 - **Espionage** — `spyMission(att, def, mission)` where `mission` ∈ `'steal'|'sabotage'|'killpop'|'intel'`.
 
@@ -94,7 +95,8 @@ The nine JS files map to the 9 layer comments inside them (one or two files per 
 
 ### render.js — Layer 7 (core in-game only)
 `render()` rewrites the **entire** UI from `G` on every call. No partial DOM updates — mutate state, then call `render()`. Also contains:
-- `$` helper, `REL_ICON` constant, `showBlast()`, `playBroadcast()` — shared utilities.
+- `$` helper, `REL_ICON` constant, `showBlast()`, `showAttackResult()`, `playBroadcast()` — shared utilities.
+- `showAttackResult(mode, stats)` — player-attack-only full-screen overlay (`#attackOverlay`, bespoke like `#blastOverlay`, not in the `.overlay` bookkeeping list). Background image is `zzz.jpg`/`air_invasion.jpg`/`mar_assault.jpg` by mode; a bottom `.atk-bar` shows win/loss + casualties/loot/land/razed. Auto-fades after 3.5s; click/Enter/Escape dismisses early via a capture-phase listener (same `stopPropagation()` trick as `playBroadcast`, so Enter can't also end the turn).
 - `renderDefcon`, `renderHud`, `renderDetail`, `renderCmd`, `renderTabs` — the main game panel chrome. `renderTabContent` now lives in tabs.js.
 - `renderLog`, `renderRank` — sidebar/log.
 - `renderCmd` shows a "⏳ WAITING FOR …" banner when `MP.enabled && !MP.canAct()`.
@@ -160,7 +162,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - **New building/unit/tech/faction = a CONFIG entry** (config.js); render loops iterate `CONFIG` generically. New factions also need a `tip:` field and must use only the 7 wired bonus keys. New units need to be added to `newNation.army`, `troopCnt` (if combat), and `UW` description map (render.js TRAIN tab).
 - **Player is `P()`** (`G.nations[MP.seat]` in MP, `G.nations[0]` in SP). Never hardcode `G.nations[0]`.
 - **Win/lose flows through `checkDestroyed` → `checkAll`.** Never set `G.over` directly.
-- **Overlays:** `menuOverlay`, `helpOverlay`, `keysOverlay`, `firstMovesOverlay`, `blastOverlay`, `overOverlay`, `statsOverlay`, `broadcastOverlay`, `lobbyOverlay`. Every new overlay must be registered in `closeOverlay` (engine.js), `loadGame`, Esc key handler, `renderOver()` hide list, and any button that opens it.
+- **Overlays:** `menuOverlay`, `helpOverlay`, `keysOverlay`, `firstMovesOverlay`, `overOverlay`, `statsOverlay`, `broadcastOverlay`, `lobbyOverlay`. Every new overlay in this list must be registered in `H.closeOverlay` (actions.js), `H.loadGame`, the Esc key handler, `renderOver()` hide list, and any button that opens it. **Bespoke exception:** `blastOverlay` and `attackOverlay` are self-managing (own timeout + capture-phase Esc/Enter/click dismiss) and are deliberately NOT in that bookkeeping list — they can never get stuck open.
 - **Difficulty gates:** use `DCfg()` (engine.js) — never hardcode threshold numbers.
 - **Attack mode:** always pass `mode` to `resolveAttack(att,def,pct,mode)`. AI picks mode in `aiConsiderAttack`. The three modes use distinct unit pools and distinct `defPower(n,mode)` formulas.
 
@@ -175,6 +177,7 @@ Three themes, all using CSS design tokens on `body.theme-X`:
 - `v4.2.0-modular` — refactor: engine.js/render.js split into economy.js/combat.js/ai.js/actions.js/tabs.js (9 files total, same global scope, no logic changes)
 - `v4.3.0-balance` — fix: news-buffer 200-cap bug, diplo gold-loss-when-broke bug, wipeout win message, EXPLORE cost, turret cap, SCUD cost+hitThisCycle, IMF austerity, vassalize-without-war, over-capacity messages, marine barracks-cap hole, dead code removed
 - `v4.4.0-news` — feat: World News reel now shows 3-7 curated headlines/turn (was 1-2) via `pickHeadlines()`
+- `v4.5.0-attack-cinema` — feat: player attacks show a full-screen result image (ground/air/marine) + casualty bar, auto-fades 3.5s
 
 ## Conventions
 
