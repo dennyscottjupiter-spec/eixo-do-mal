@@ -6,7 +6,7 @@ const p = await b.newPage();
 // determinism: block external CDNs (Firebase/Twemoji) — the game degrades gracefully without them
 await p.route(/gstatic|jsdelivr|cloudflare/, r => r.abort());
 
-await p.goto('http://localhost:8080/tests.html');
+await p.goto('http://localhost:8080/tests/tests.html');
 await p.waitForSelector('#summary', { state: 'visible', timeout: 30000 });
 
 const rows = await p.$$eval('.test', els =>

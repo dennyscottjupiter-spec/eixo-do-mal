@@ -7,35 +7,39 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **EIXO DO MAL** is a 2003-style amber-phosphor terminal strategy game ("world domination" sim). No build step, no framework, no package.json. Firebase CDN is the only external dependency (online multiplayer only).
 
 ```
-index.html          — markup only; links all JS files + styles.css
-styles.css          — design tokens, layout, widgets, 3 themes, TV frame, blink (~370 lines)
-config.js           — Layer 1: CONFIG (balance numbers), state, H stub, DCfg, utils, accessors
-economy.js          — Layer 2: incomes/upkeep/econTick + H: collect/explore/market/loan/repay
-combat.js           — Layer 3: resolveAttack/defPower/scudStrike/spyMission/deployNuke
-ai.js               — Layer 5: aiMicro/aiMacro/aiConsiderAttack/aiDiplomacy/aiNukeStep
-actions.js          — Layer 4+6: checkAll/win-lose, doBuild/doTrain helpers, spend/afterAction/
+index.html          — markup only; links all JS files (js/) + stylesheet (css/)
+css/styles.css      — design tokens, layout, widgets, 3 themes, TV frame, blink (~370 lines)
+js/config.js        — Layer 1: CONFIG (balance numbers), state, H stub, DCfg, utils, accessors
+js/economy.js       — Layer 2: incomes/upkeep/econTick + H: collect/explore/market/loan/repay
+js/combat.js        — Layer 3: resolveAttack/defPower/scudStrike/spyMission/deployNuke
+js/ai.js            — Layer 5: aiMicro/aiMacro/aiConsiderAttack/aiDiplomacy/aiNukeStep
+js/actions.js       — Layer 4+6: checkAll/win-lose, doBuild/doTrain helpers, spend/afterAction/
                        endTurn(Resolve), remaining H handlers (build/train/attack/diplo/tech/…)
-render.js           — Layer 7: core in-game rendering + showBlast()/playBroadcast()
-tabs.js             — Layer 7b: the 7 tab content renderers (renderTabBuild…Diplo) + dispatcher
-screens.js          — Layer 8: overlays, boot screen, click/keyboard, bootstrap (stays last UI script)
-multiplayer.js      — Layer 9: Firebase Realtime Database online MP (additive, SP-safe, loads last)
-tests.html          — browser smoke-test suite; open at localhost:8080/tests.html
-ci-run-tests.mjs    — headless Playwright runner for tests.html; used only by CI
+js/render.js        — Layer 7: core in-game rendering + showBlast()/playBroadcast()
+js/tabs.js          — Layer 7b: the 7 tab content renderers (renderTabBuild…Diplo) + dispatcher
+js/screens.js       — Layer 8: overlays, boot screen, click/keyboard, bootstrap (stays last UI script)
+js/multiplayer.js   — Layer 9: Firebase Realtime Database online MP (additive, SP-safe, loads last)
+img/                — old-TV.jpg/tv-landcape-new.png (TV frame), nuclear_blast.jpg (nuke flash),
+                       zzz.jpg/air_invasion.jpg/mar_assault.jpg (attack-cinema overlays)
+tests/tests.html    — browser smoke-test suite; open at localhost:8080/tests/tests.html
+tests/ci-run-tests.mjs — headless Playwright runner for tests.html; used only by CI
 .github/workflows/tests.yml — GitHub Actions: syntax check + headless test run on push/PR
 .gitignore          — excludes node_modules/ + package*.json (CI-only, repo stays npm-less)
 FIREBASE-SETUP.md   — 5-min guide to wire up Firebase for online play
-old-TV.jpg          — vintage TV image; EVENT LOG is positioned inside its screen cut-out
-nuclear_blast.jpg   — full-screen flash asset used on any nuke detonation
 .nojekyll           — empty; prevents GitHub Pages Jekyll build
 ```
 
-Scripts load in order `config.js → economy.js → combat.js → ai.js → actions.js → render.js → tabs.js → screens.js → multiplayer.js` and share one global scope — no `import/export`, no bundler. `H` is declared as `const H={}` in config.js and accreted via `Object.assign(H,{...})` in economy.js and actions.js (config.js loads first, so `H` always exists when those run). The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js` — screens.js must stay the last **UI** script (multiplayer.js loads after it purely for its override hooks).
+`index.html`, `README.md`, `CLAUDE.md`, `.gitignore`, and `.nojekyll` stay at the repo root (GitHub Pages serves root `index.html`; GitHub renders root `README.md`; Claude Code auto-loads root `CLAUDE.md`). Everything else lives in `css/`, `js/`, `img/`, or `tests/`. All paths are root-relative so the game works identically on `localhost`, `file://`, and the GitHub Pages project subpath (`/eixo-do-mal/`) — **never use a leading-slash absolute path** anywhere in this repo, it would break only on Pages.
+
+⚠️ **Two different relative bases, don't mix them up:** CSS `url()` in `css/styles.css` resolves relative to that *stylesheet's own folder*, so images are `../img/name.jpg`. The `backgroundImage` set from JS in `js/render.js` (`showAttackResult`'s `IMG` map) resolves relative to the *document* (`index.html` at root), so those paths are plain `img/name.jpg` — no `../`. Adding buildings/images that reference assets: pick the right prefix for where the reference actually lives.
+
+Scripts load in order `config.js → economy.js → combat.js → ai.js → actions.js → render.js → tabs.js → screens.js → multiplayer.js` (all under `js/`) and share one global scope — no `import/export`, no bundler. `H` is declared as `const H={}` in config.js and accreted via `Object.assign(H,{...})` in economy.js and actions.js (config.js loads first, so `H` always exists when those run). The bootstrap `applyTheme(); UI.broadcast=…; render();` call is at the end of `screens.js` — screens.js must stay the last **UI** script (multiplayer.js loads after it purely for its override hooks).
 
 ## Running / testing
 
 - **Run with a local server** (required for Twemoji flag images and the TV background): `python3 -m http.server 8080` then open `http://localhost:8080/`. Flags are blank on bare `file://` because the CDN asset fetch is blocked.
-- **Automated tests:** open `http://localhost:8080/tests.html` — 26 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard) plus regression coverage for every v4.3.0+ fix (news-cap, diplo gold-loss, explore cost, turret cap, SCUD, resolveAttack stats shape, vassalize, IMF austerity, wipeout message, over-capacity message, theme cycling, attack overlay). All must be green before committing. The suite loads the real game in a hidden iframe and drives `H` handlers directly against live state.
-- **CI:** `.github/workflows/tests.yml` runs on every push/PR — a `syntax` job (`node --check` on every `.js` file) followed by a `browser` job that installs Playwright (CI-only dependency, never committed locally — see `.gitignore`), serves the repo, and runs `ci-run-tests.mjs` against `tests.html` headless. Fails the build on any ❌ or if "ALL n TESTS PASSED" doesn't appear.
+- **Automated tests:** open `http://localhost:8080/tests/tests.html` — 26 cases covering every core action path (build, train, attack, diplo, endTurn, spend, MP guard) plus regression coverage for every v4.3.0+ fix (news-cap, diplo gold-loss, explore cost, turret cap, SCUD, resolveAttack stats shape, vassalize, IMF austerity, wipeout message, over-capacity message, theme cycling, attack overlay). All must be green before committing. The suite loads the real game via `../index.html` in a hidden iframe and drives `H` handlers directly against live state.
+- **CI:** `.github/workflows/tests.yml` runs on every push/PR — a `syntax` job (`node --check` on every file in `js/*.js`) followed by a `browser` job that installs Playwright (CI-only dependency, never committed locally — see `.gitignore`), serves the repo, and runs `tests/ci-run-tests.mjs` against `tests/tests.html` headless. Fails the build on any ❌ or if "ALL n TESTS PASSED" doesn't appear.
 - **Verify a change manually:** pick a faction, take a few actions, watch the EVENT LOG + WORLD RANKING update.
 - **Hard-refresh** (Ctrl+Shift+R) after edits — the browser caches JS aggressively.
 - **Cheats for testing:** Konami code (↑↑↓↓←→←→BA) grants +9,999 gold. Useful for fast-forwarding to late-game states (nukes, coalition). Other shortcuts: Space=Collect, X=Explore, 1–7=tabs, Enter=End Turn, ?=Help, Esc=close overlay.

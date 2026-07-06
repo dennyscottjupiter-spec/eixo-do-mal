@@ -29,7 +29,7 @@ function showBlast(){
 function showAttackResult(mode,s){
   const el=$('attackOverlay');
   if(!el) return;
-  const IMG={ ground:'zzz.jpg', air:'air_invasion.jpg', marine:'mar_assault.jpg' };
+  const IMG={ ground:'img/zzz.jpg', air:'img/air_invasion.jpg', marine:'img/mar_assault.jpg' };
   el.style.backgroundImage=`url('./${IMG[mode]||IMG.ground}')`;
   const bits=[`enemy losses ${fmt(s.defLoss)}`,`your losses ${fmt(s.attLoss)}`];
   if(s.loot) bits.push(`looted ${fmt(s.loot)}💰`);
