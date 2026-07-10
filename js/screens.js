@@ -105,6 +105,7 @@ ${[
   ['1 – 7',     'Switch tabs: BUILD / TRAIN / MARKET / ATTACK / SPY / TECH / DIPLO'],
   ['L',         'Event log'],
   ['R',         'World ranking + your forces'],
+  ['M',         'Open the game menu (save/load/restart/resign)'],
   ['?',         'Open How to Play'],
   ['Esc',       'Back to tabs / close this panel'],
 ].map(([k,d])=>`<div class="kv" style="padding:5px 0;border-bottom:1px dashed #2c240e">
@@ -340,6 +341,12 @@ document.body.addEventListener('click',e=>{
   if(!el||el.disabled) return;
   const fn=H[el.dataset.a];
   if(fn) fn(el.dataset.p,el.dataset.q);
+  // a clicked button keeps real DOM focus afterward — left alone, the next
+  // Enter keypress would see tag==='BUTTON' and the global handler below
+  // would skip knActivate() entirely, silently breaking keyboard nav for
+  // the rest of the session. Blur it so keynav's .sel stays the only thing
+  // Enter cares about.
+  el.blur();
 });
 
 /* Konami code: ↑↑↓↓←→←→BA → +9999 gold */
@@ -382,6 +389,8 @@ document.addEventListener('keydown',e=>{
     H.explore();
   } else if(e.key==='?'){
     renderHelp();
+  } else if(e.key.toLowerCase()==='m'){
+    renderMenu();
   } else if(e.key.toLowerCase()==='l'){
     H.view('log');
   } else if(e.key.toLowerCase()==='r'){

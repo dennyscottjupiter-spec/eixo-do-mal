@@ -213,12 +213,12 @@ function endTurn(){
 
 Object.assign(H, {
   /* ---- meta ---- */
-  tab:(p)=>{ UI.tab=p; UI.attackTarget=null; UI.view='tabs'; render(); },
-  view:(p)=>{ UI.view=p; render(); },
-  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; UI.view='tabs'; render(); },
+  tab:(p)=>{ UI.tab=p; UI.attackTarget=null; UI.view='tabs'; knReset(); render(); },
+  view:(p)=>{ UI.view=p; knReset(); render(); },
+  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; UI.view='tabs'; knReset(); render(); },
   setDifficulty:(p)=>{ UI.difficulty=p; render(); },
   pickFaction:(p)=>initGame(p),
-  back:()=>{ UI.attackTarget=null; render(); },
+  back:()=>{ UI.attackTarget=null; knReset(); render(); },
   menu:()=>renderMenu(),
   help:()=>renderHelp(),
   keys:()=>renderKeys(),
@@ -289,7 +289,7 @@ Object.assign(H, {
   },
 
   /* ---- war ---- */
-  target:(p)=>{ UI.attackTarget=p; render(); },
+  target:(p)=>{ UI.attackTarget=p; knReset(); render(); },
   attack:(p,q)=>{
     const t=byId(UI.attackTarget); if(!t||!t.alive) return;
     const mode=q||'ground';

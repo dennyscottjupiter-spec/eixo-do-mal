@@ -6,7 +6,7 @@
    the exact same H[action](p,q) a click would. Layers on top of the
    existing click delegation and hotkeys — nothing here bypasses H.
    ===================================================================== */
-const KeyNav = { idx: -1 };
+const KeyNav = { idx: -1, lastScope: null };
 
 /* topmost visible overlay wins the keyboard scope; else the main screen */
 function knScope(){
@@ -27,8 +27,18 @@ function knCollect(){
 
 function knClearSel(items){ items.forEach(el=>el.classList.remove('sel')); }
 
-/* re-sync the highlight after any render() — keeps the same index, clamped */
+/* drop the selection — call whenever the visible option set changes meaning
+   (tab switch, view switch, new game) so a stale index can't silently
+   activate the wrong thing on the next Enter press */
+function knReset(){ KeyNav.idx=-1; }
+
+/* re-sync the highlight after any render() — keeps the same index, clamped.
+   Auto-resets when the keyboard scope itself changed (overlay opened/closed,
+   game started/ended) since a leftover index from a different screen is
+   almost never the element the player meant to select. */
 function knSync(){
+  const scope=knScope();
+  if(scope!==KeyNav.lastScope){ KeyNav.idx=-1; KeyNav.lastScope=scope; }
   const items=knCollect();
   knClearSel(items);
   if(!items.length){ KeyNav.idx=-1; return; }

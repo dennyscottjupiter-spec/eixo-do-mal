@@ -136,9 +136,9 @@ function renderView(){
 function renderHintbar(){
   const el=$('hintbar');
   if(!el) return;
-  const nav='1-7 TABS  L LOG  R RANK';
+  const nav='1-7 TABS  L LOG  R RANK  M MENU';
   const act='SPC COLLECT  X EXPLORE  ENTER END TURN';
-  el.innerHTML=`<b>${nav}</b> · ${act} · ESC MENU`;
+  el.innerHTML=`<b>${nav}</b> · ${act} · ESC BACK`;
 }
 
 function renderDefcon(){
