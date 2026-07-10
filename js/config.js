@@ -95,6 +95,12 @@ const rint = (a,b)=>a+Math.floor(rnd()*(b-a+1));
 const chance = p=>rnd()<p;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const fmt = v=>Math.floor(v).toLocaleString('en-US');
+const fmtShort = v=>{
+  const s=v<0?'-':'', a=Math.floor(Math.abs(v));
+  if(a>=1e6) return s+(a/1e6).toFixed(1).replace(/\.0$/,'')+'M';
+  if(a>=1000) return s+(a/1000).toFixed(1).replace(/\.0$/,'')+'k';
+  return s+a;
+};
 const pick = a=>a[Math.floor(rnd()*a.length)];
 function shuffle(a){ const c=a.slice(); for(let i=c.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[c[i],c[j]]=[c[j],c[i]];} return c; }
 function weightedPick(weights){
