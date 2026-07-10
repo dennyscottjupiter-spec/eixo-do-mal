@@ -50,12 +50,18 @@
   <button class="theme-opt" data-theme="terminal" role="menuitem">🟢 Modern Terminal</button>
 </div>
 <script>
-/* Letterbox/scale the fixed 640x400 native canvas to fit the window — RetroArch-style. */
+/* Letterbox/scale the 400px-tall native canvas to fit the window — RetroArch-style.
+   Width (80-100 cols / 640-800px) tracks the window's aspect ratio so widescreen
+   monitors fill more horizontally instead of showing large side letterbox bars;
+   height stays pinned to exactly 25 rows (400px) either way. */
 (function(){
   var el=document.getElementById('screen');
   function fit(){
-    var s=Math.min(window.innerWidth/640, window.innerHeight/400);
-    el.style.transform='scale('+s+')';
+    var vw=window.innerWidth, vh=window.innerHeight;
+    var cols=Math.max(80, Math.min(100, Math.round((vw/vh)*400/8)));
+    var w=cols*8;
+    el.style.width=w+'px';
+    el.style.transform='scale('+Math.min(vw/w, vh/400)+')';
   }
   window.addEventListener('resize', fit);
   fit();
