@@ -289,17 +289,32 @@
       if(!el.classList.contains('show')) throw new Error('#attackOverlay did not get the .show class');
     });
 
-    // ── 19 ── H.cycleTheme cycles the body theme class ────────────────
-    test('H.cycleTheme() cycles amber → nasa → vscode → amber', ()=>{
+    // ── 19a ── endTurn() silently autosaves  [DOS continue-prompt feature] ──
+    test('endTurn() silently writes the eixo-save slot to localStorage', ()=>{
       reset();
-      W.applyTheme('amber');
-      X.H.cycleTheme();
-      if(!W.document.body.classList.contains('theme-nasa')) throw new Error('did not cycle to nasa');
-      X.H.cycleTheme();
-      if(!W.document.body.classList.contains('theme-vscode')) throw new Error('did not cycle to vscode');
-      X.H.cycleTheme();
-      if(W.document.body.classList.contains('theme-nasa') || W.document.body.classList.contains('theme-vscode'))
-        throw new Error('did not cycle back to amber');
+      W.localStorage.removeItem('eixo-save');
+      X.UI.broadcast = false; // suppress reel — endTurn completes synchronously
+      W.endTurn();
+      const raw = W.localStorage.getItem('eixo-save');
+      if(!raw) throw new Error('eixo-save was not written after endTurn()');
+      eq(JSON.parse(raw).G.turn, X.G.turn, 'saved turn number matches live G.turn');
+    });
+
+    // ── 19b ── keyboard navigation fires the same handler a click would ──
+    test('knMove()+knActivate() reaches and fires the TRAIN tab, same as a click', ()=>{
+      reset();
+      W.render();
+      const target = W.document.querySelector('#tabs [data-a="tab"][data-p="train"]');
+      if(!target) throw new Error('TRAIN tab button not found in DOM');
+      let found = false;
+      for(let i=0; i<60 && !found; i++){
+        W.knMove(1);
+        found = target.classList.contains('sel');
+      }
+      if(!found) throw new Error('arrow-key navigation never reached the TRAIN tab within 60 presses');
+      X.UI.tab = 'build'; // make sure it isn't already 'train' before activating
+      W.knActivate();
+      eq(X.UI.tab, 'train', 'UI.tab after knActivate()');
     });
 
     // ── 20 ── MP overrides remain assignments, not declarations ───────

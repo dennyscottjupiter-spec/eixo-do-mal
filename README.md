@@ -1,20 +1,21 @@
 # EIXO DO MAL — World Domination Terminal
 
-A 2003-style amber-phosphor text terminal strategy game. Six rogue nations, one throne. Build, spy, invade, nuke.
+A DOS text-mode strategy game re-skin: 16-color VGA palette, vendored IBM VGA bitmap font, fixed 640×400 letterboxed canvas, fully keyboard-driven. Six rogue nations, one throne. Build, spy, invade, nuke.
 
 ## How to play locally
 
-Run a local server (required for Twemoji flag icons and the TV background image):
+Run a local server (required for Twemoji flag icons):
 
 ```
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080/`. Flags/background render blank on bare `file://` because the CDN asset fetch is blocked.
+Then open `http://localhost:8080/`. Flags render blank on bare `file://` because the CDN asset fetch is blocked.
 
-**Keyboard shortcuts**
-- `Enter` — end turn
-- `Space` — collect income · `X` — explore land · `1`–`7` — switch tabs · `?` — help
+**100% keyboard-driven — no mouse required**
+- `↑ ↓ ← →` — move the selection bar over the current screen's options
+- `Enter` — activate the selected option, or end your turn if nothing is selected
+- `Space` — collect income · `X` — explore land · `1`–`7` — switch tabs · `L` — event log · `R` — world ranking · `?` — help · `Esc` — back/close
 - `↑↑↓↓←→←→BA` (Konami code) — +9,999 gold cheat
 
 ## How to deploy to GitHub Pages
@@ -29,14 +30,16 @@ Live: https://dennyscottjupiter-spec.github.io/eixo-do-mal/
 
 ## Testing
 
-Open `http://localhost:8080/tests/tests.html` — a 26-case browser smoke suite that drives the real game in a hidden iframe. All green before every commit. GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headlessly on every push/PR.
+Open `http://localhost:8080/tests/tests.html` — a 27-case browser smoke suite that drives the real game in a hidden iframe. All green before every commit. GitHub Actions (`.github/workflows/tests.yml`) runs the same suite headlessly on every push/PR.
 
 ## File structure
 
 ```
 index.html          — markup only; links all JS files (js/) + stylesheet (css/)
 css/
-  styles.css         — design tokens, layout, widgets, 3 themes, TV frame
+  styles.css         — VGA palette tokens, fixed 640x400 canvas + letterbox, DOS chrome
+fonts/
+  Web437_IBM_VGA_8x16.woff — vendored DOS BIOS bitmap font (see ATTRIBUTION.md)
 js/
   config.js          — CONFIG (balance numbers), state, H stub, DCfg, utils
   economy.js         — incomes/upkeep/econTick + collect/explore/market/loan/repay
@@ -44,12 +47,12 @@ js/
   ai.js              — AI decision brains (aiMicro/aiMacro/aiConsiderAttack/...)
   actions.js         — win/lose flow, shared build/train/research helpers, turn loop,
                         remaining player action handlers (H)
+  keynav.js          — keyboard-only selection bar (arrows move it, Enter activates it)
   render.js          — core in-game rendering, showBlast()/showAttackResult()/playBroadcast()
   tabs.js            — the 7 tab content renderers
-  screens.js         — overlays, boot screen, click/keyboard wiring, bootstrap
+  screens.js         — overlays, BIOS boot intro, click/keyboard wiring, bootstrap
   multiplayer.js     — Firebase Realtime Database online multiplayer (additive, SP-safe)
-img/                 — old-TV.jpg, tv-landcape-new.png, nuclear_blast.jpg, zzz.jpg,
-                        air_invasion.jpg, mar_assault.jpg
+img/                 — nuclear_blast.jpg, zzz.jpg, air_invasion.jpg, mar_assault.jpg
 tests/
   tests.html         — browser smoke-test suite (open at localhost:8080/tests/tests.html)
   ci-run-tests.mjs   — headless Playwright runner for tests.html, used by CI only
@@ -57,7 +60,7 @@ tests/
 .nojekyll            — empty; prevents GitHub Pages Jekyll build
 ```
 
-Nine JS files under `js/`, no build step, no bundler — plain `<script src>` tags sharing one global scope. `index.html`, `README.md`, `CLAUDE.md`, and config dotfiles stay at the repo root; everything else is foldered by type. See `CLAUDE.md` for the full developer guide.
+Ten JS files under `js/`, no build step, no bundler — plain `<script src>` tags sharing one global scope. `index.html`, `README.md`, `CLAUDE.md`, and config dotfiles stay at the repo root; everything else is foldered by type. See `CLAUDE.md` for the full developer guide.
 
 ## Win conditions
 
@@ -68,4 +71,4 @@ Nine JS files under `js/`, no build step, no bundler — plain `<script src>` ta
 
 ## Architecture (quick ref)
 
-Nine files map to the 9 layer comments inside them — economy, combat, AI, shared action helpers, player handlers, core rendering, tab rendering, overlays/wiring, and multiplayer. Load order matters: `config → economy → combat → ai → actions → render → tabs → screens → multiplayer`. Read `CLAUDE.md` for the full developer guide.
+Ten files map to the layer comments inside them — economy, combat, AI, shared action helpers, player handlers, keyboard navigation, core rendering, tab rendering, overlays/wiring, and multiplayer. Load order matters: `config → economy → combat → ai → actions → keynav → render → tabs → screens → multiplayer`. Read `CLAUDE.md` for the full developer guide.

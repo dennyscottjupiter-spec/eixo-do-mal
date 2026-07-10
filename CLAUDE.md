@@ -10,7 +10,7 @@ css/styles.css      — design tokens, layout, 3 themes, TV frame
 js/                 — 9 scripts, one per layer: config, economy, combat, ai, actions,
                        render, tabs, screens, multiplayer
 img/                — TV frames, nuke flash, attack-cinema overlays
-tests/tests.html    — 26-case browser smoke suite (+ ci-run-tests.mjs, CI-only Playwright runner)
+tests/tests.html    — 27-case browser smoke suite (+ ci-run-tests.mjs, CI-only Playwright runner)
 .github/workflows/tests.yml — CI: node --check on js/*.js + headless test run on push/PR
 ```
 
@@ -20,7 +20,7 @@ tests/tests.html    — 26-case browser smoke suite (+ ci-run-tests.mjs, CI-only
 ## Commands
 
 - **Run:** `python3 -m http.server 8080` → http://localhost:8080/ (flags/TV blank on bare `file://`)
-- **Tests:** http://localhost:8080/tests/tests.html — all 26 green before every commit
+- **Tests:** http://localhost:8080/tests/tests.html — all 27 green before every commit
 - **CI:** `.github/workflows/tests.yml` on every push/PR; fails unless "ALL n TESTS PASSED" appears. Playwright is CI-only — `.gitignore` excludes `node_modules/` + `package*.json`; the repo stays npm-less locally.
 - **Manual smoke:** pick a faction, take a few actions, watch EVENT LOG + WORLD RANKING update
 - **Hard-refresh** (Ctrl+Shift+R) after edits — browser caches JS aggressively
