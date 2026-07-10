@@ -26,6 +26,7 @@ tests/tests.html    — 26-case browser smoke suite (+ ci-run-tests.mjs, CI-only
 - **Hard-refresh** (Ctrl+Shift+R) after edits — browser caches JS aggressively
 - **Cheat:** Konami code (↑↑↓↓←→←→BA) = +9,999 gold for fast-forwarding to late game
 - **Live:** https://dennyscottjupiter-spec.github.io/eixo-do-mal/
+- **Max 1 concurrent shell/background process** (server, install, test run) at a time — sequence commands, don't parallelize shell spawns.
 
 ## Workflow — GitHub issues first
 
