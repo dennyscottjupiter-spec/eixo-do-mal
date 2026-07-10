@@ -7,34 +7,27 @@
 <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-<div id="crt" aria-hidden="true"></div>
+<div id="screen">
 <header id="topbar">
   <div id="defcon">
-  <button class="btn" data-a="menu" title="Open game menu: save, load, restart, resign, help">☰ MENU</button>
+  <button class="btn" data-a="menu" title="Open game menu: save, load, restart, resign, help">MENU</button>
   <span id="defcon-inner"></span>
-  <button class="btn cy" data-a="help" title="How to play — quick rules and tips">❔ HELP</button>
-  <button class="btn cy" data-a="keys" title="Keyboard shortcuts reference">⌨ KEYS</button>
-  <button class="btn" data-a="cycleTheme" title="Cycle background theme: AMBER → SPACE → NEON. Works any time, in or out of a game.">🎨</button>
+  <button class="btn cy" data-a="help" title="How to play — quick rules and tips">HELP</button>
+  <button class="btn cy" data-a="keys" title="Keyboard shortcuts reference">KEYS</button>
 </div>
   <div id="hud"></div>
 </header>
-<main id="app">
-  <section class="panel" id="centerPanel">
-    <div id="cmdbar"></div>
-    <nav id="tabs" aria-label="Actions"></nav>
-    <div id="tabContent"></div>
-    <h2 class="logTitle" title="A real-time feed of everything happening in the game — your actions, rival moves, wars, spy ops, diplomacy, economy alerts, and nuclear events. Most recent event is always at the top. Color key: green=economy, red=war, cyan=spy, purple=diplomacy, gold=nuclear, grey=system.">EVENT LOG</h2>
-    <div class="tv-frame">
-      <div id="log" class="tv-screen" aria-live="polite"></div>
-    </div>
-  </section>
-  <section class="panel" id="rightPanel">
-    <h2 title="All nations ranked by NETWORTH — your total power score (wealth + people + army + land + buildings + tech − debt). This is the winning scoreboard: ranked #1 AND controlling 4 of 6 nations (with at least 1 vassal) is the Domination victory condition. Watch who is rising — they are your biggest threat.">WORLD RANKING</h2>
+<div id="cmdbar"></div>
+<nav id="tabs" aria-label="Actions"></nav>
+<main id="viewport">
+  <div id="tabContent" class="dview"></div>
+  <div id="log" class="dview hidden" aria-live="polite"></div>
+  <section id="rankView" class="dview hidden">
     <div id="rank"></div>
-    <div class="panel-sub" title="Your nation's live military and infrastructure snapshot — updates every action. Check ARMED FORCES before attacking to know your attack/defense power, and STRUCTURES to plan your next build.">NATION DETAIL</div>
     <div id="detail"></div>
   </section>
 </main>
+<div id="hintbar"></div>
 <div id="factionOverlay" class="overlay"></div>
 <div id="overOverlay" class="overlay hidden"></div>
 <div id="menuOverlay" class="overlay hidden"></div>
@@ -46,6 +39,20 @@
 <div id="lobbyOverlay" class="overlay hidden"></div>
 <div id="blastOverlay" class="hidden"></div>
 <div id="attackOverlay" class="hidden"></div>
+<div id="bootOverlay" class="hidden"></div>
+</div>
+<script>
+/* Letterbox/scale the fixed 640x400 native canvas to fit the window — RetroArch-style. */
+(function(){
+  var el=document.getElementById('screen');
+  function fit(){
+    var s=Math.min(window.innerWidth/640, window.innerHeight/400);
+    el.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
 <!-- Firebase Realtime Database (official Google CDN) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>

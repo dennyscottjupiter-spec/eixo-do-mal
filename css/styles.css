@@ -1,213 +1,191 @@
-/* ============ DESIGN TOKENS — amber phosphor terminal, c.2003 ============ */
+/* ============ DESIGN TOKENS — 16-color VGA, DOS text-mode, c.1993 ============ */
+@font-face{
+  font-family:'IBM VGA';
+  src:url('../fonts/Web437_IBM_VGA_8x16.woff') format('woff');
+  font-display:swap;
+}
 :root{
-  --bg:#0d0d0d; --panel:#13100a; --panel2:#171307;
-  --amber:#f0c040; --amber-hi:#ffd966; --amber-dim:#9c7e2c; --line:#4a3d18;
-  --green:#6fdc6f; --red:#ff5a4e; --cyan:#54c8e8; --grey:#9a8f6e; --vio:#c08aff;
-  --mono:'Courier New',Courier,monospace;
+  /* raw 16-color VGA palette */
+  --vga-black:#000000; --vga-blue:#0000AA; --vga-green:#00AA00; --vga-cyan:#00AAAA;
+  --vga-red:#AA0000; --vga-magenta:#AA00AA; --vga-brown:#AA5500; --vga-lgray:#AAAAAA;
+  --vga-dgray:#555555; --vga-lblue:#5555FF; --vga-lgreen:#55FF55; --vga-lcyan:#55FFFF;
+  --vga-lred:#FF5555; --vga-lmagenta:#FF55FF; --vga-yellow:#FFFF55; --vga-white:#FFFFFF;
+  /* semantic tokens — same names the old amber theme used, new values */
+  --bg:var(--vga-blue); --panel:var(--vga-blue); --panel2:var(--vga-blue);
+  --line:#4444AA;
+  --amber:var(--vga-lgray); --amber-hi:var(--vga-yellow); --amber-dim:var(--vga-brown);
+  --green:var(--vga-lgreen); --red:var(--vga-lred); --cyan:var(--vga-lcyan); --grey:var(--vga-lgray); --vio:var(--vga-lmagenta);
+  --sel-bg:var(--vga-lcyan); --sel-fg:var(--vga-blue);
+  --mono:'IBM VGA','Courier New',Courier,monospace;
+  --cell-w:8px; --cell-h:16px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;min-height:100dvh}
 body{
-  display:flex;flex-direction:column;
-  background:var(--bg);color:var(--amber);font-family:var(--mono);
-  font-size:14px;line-height:1.45;overflow:hidden;
-  text-shadow:0 0 6px rgba(240,192,64,.28);
+  display:flex;align-items:center;justify-content:center;
+  background:#333;color:var(--amber);font-family:var(--mono);
+  font-size:16px;line-height:16px;letter-spacing:0;overflow:hidden;
   -webkit-tap-highlight-color:transparent;
+  image-rendering:pixelated;
 }
 /* Twemoji flag/emoji images */
 img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:inline-block}
-/* ============ CRT LAYER (signature): scanlines + vignette ============ */
-#crt{position:fixed;inset:0;pointer-events:none;z-index:50}
-#crt::before{content:'';position:absolute;inset:0;
-  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);}
-#crt::after{content:'';position:absolute;inset:0;
-  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45) 100%);}
-/* ============ TOP BAR: brand row + HUD row ============ */
-#topbar{
-  flex-shrink:0;
-  background:linear-gradient(to bottom,#1a1505,#0f0c04);
+
+/* ============ #screen — fixed 640×400 (80×25) native canvas, letterboxed ============ */
+#screen{
+  position:relative;flex-shrink:0;
+  width:640px;height:400px;
+  background:var(--bg);color:var(--amber);
+  overflow:hidden;
+  transform-origin:center center;
+  outline:2px solid #000;
 }
-#defcon{
-  height:42px;display:flex;align-items:center;justify-content:space-between;
-  gap:12px;padding:0 10px;border-bottom:1px solid var(--line);
-  white-space:nowrap;overflow:hidden;
-}
-#defcon-inner{display:flex;align-items:center;gap:12px;flex:1;justify-content:center}
-#defcon .brand{font-weight:bold;letter-spacing:2px}
-#defcon .brand small{color:var(--amber-dim);letter-spacing:1px;font-weight:normal}
-#defcon .dstat b{letter-spacing:1px}
-/* ============ RESOURCE HUD ============ */
-#hud{
-  display:flex;align-items:center;flex-wrap:wrap;
-  gap:2px 14px;padding:5px 14px 6px;
-  border-bottom:2px solid var(--line);
-  font-size:13px;min-height:30px;
-}
-.hchip{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
-.hchip .hval{color:var(--amber-hi);font-weight:bold}
-.hchip .hdelta{font-size:11px}
-.hud-sep{color:var(--line);padding:0 2px;user-select:none}
-.oilshort-badge{
-  display:inline-block;color:var(--red);border:1px solid var(--red);
-  font-size:10px;padding:0 3px;letter-spacing:1px;margin-left:3px;
-}
+#screen.ingame{display:flex;flex-direction:column}
+#screen:not(.ingame){display:block}
+
 /* ============ CURSOR ============ */
-.cursor::after{content:'█';animation:cursorBlink 1.05s steps(1) infinite;margin-left:2px}
+.cursor::after{content:'█';animation:cursorBlink 1.05s steps(1) infinite;margin-left:2px;color:var(--vga-yellow)}
 @keyframes cursorBlink{50%{opacity:0}}
-.d5{color:var(--green)}.d4{color:#b9d05a}.d3{color:var(--amber)}.d2{color:#ff9a3d}.d1{color:var(--red)}
+.d5{color:var(--green)}.d4{color:#aaff55}.d3{color:var(--amber-hi)}.d2{color:#ffaa55}.d1{color:var(--red)}
 /* ============ ARCADE BLINK ============ */
-@keyframes retroBlink{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes retroBlink{0%,100%{opacity:1}50%{opacity:.35}}
 .blink{animation:retroBlink 1.05s steps(1,end) infinite}
 .fcard:nth-child(odd).blink{animation-delay:.53s}
 .diff-btn.blink{animation-delay:.0s}.diff-btn:nth-child(2).blink{animation-delay:.26s}
 .diff-btn:nth-child(3).blink{animation-delay:.53s}.diff-btn:nth-child(4).blink{animation-delay:.79s}
-/* ============ LAYOUT — 2-column ============ */
-#app{
-  flex:1;min-height:0;
-  display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;padding:10px;
+
+/* ============ TOP BAR: brand row + HUD row ============ */
+#topbar{flex-shrink:0}
+#defcon{
+  height:16px;display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding:0 4px;white-space:nowrap;overflow:hidden;font-size:16px;
 }
-.panel{
-  border:1px solid var(--line);background:var(--panel);
-  display:flex;flex-direction:column;min-height:0;overflow:hidden;
+#defcon-inner{display:flex;align-items:center;gap:8px;flex:1;justify-content:center;overflow:hidden}
+#defcon .brand{font-weight:bold}
+#defcon .brand small{color:var(--amber-dim);font-weight:normal}
+#defcon .dstat b{color:var(--amber-hi)}
+/* ============ RESOURCE HUD ============ */
+#hud{
+  display:flex;align-items:center;flex-wrap:nowrap;overflow:hidden;
+  gap:0 8px;padding:0 4px;height:16px;font-size:16px;
 }
-.panel>h2{
-  font-size:12px;letter-spacing:2px;color:var(--amber-hi);
-  padding:6px 10px;border-bottom:1px solid var(--line);
-  background:var(--panel2);font-weight:bold;flex-shrink:0;
+.hchip{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+.hchip .hval{color:var(--amber-hi);font-weight:bold}
+.hchip .hdelta{color:var(--vga-lgreen)}
+.hchip .hdelta.r{color:var(--vga-lred)}
+.hud-sep{color:var(--line);padding:0}
+.oilshort-badge{
+  display:inline-block;color:var(--vga-black);background:var(--vga-lred);
+  padding:0 3px;margin-left:2px;
 }
-.panel>h2::before{content:'══ '}.panel>h2::after{content:' ══'}
-/* right-panel sub-heading (NATION DETAIL divider) */
-.panel-sub{
-  font-size:11px;letter-spacing:1px;color:var(--amber-dim);
-  padding:4px 10px;
-  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  background:var(--panel2);font-weight:bold;flex-shrink:0;
-}
-.panel-sub::before{content:'── '}.panel-sub::after{content:' ──'}
-#rank{overflow-y:auto;padding:8px 10px;flex:1;min-height:0}
-#detail{overflow-y:auto;padding:8px 10px;flex:1;min-height:0}
-/* center panel */
-#centerPanel{padding:0}
+
+/* ============ COMMAND BAR (actions) ============ */
 #cmdbar{
-  display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
-  padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel2);flex-shrink:0;
+  display:flex;align-items:center;gap:12px;flex-wrap:nowrap;overflow:hidden;
+  padding:0 4px;height:16px;flex-shrink:0;font-size:16px;
 }
-#tabs{
-  display:flex;flex-wrap:wrap;gap:4px;
-  padding:6px 10px;border-bottom:1px solid var(--line);flex-shrink:0;
+/* ============ TAB STRIP ============ */
+#tabs{display:flex;gap:6px;padding:0 4px;height:16px;flex-shrink:0;overflow:hidden;font-size:16px}
+
+/* ============ VIEWPORT — one screen visible at a time ============ */
+#viewport{flex:1;min-height:0;position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dview{position:absolute;inset:0;overflow-y:auto;padding:2px 4px}
+.dview.hidden{display:none}
+#rank{padding-bottom:6px}
+#detail{border-top:1px dashed var(--line);padding-top:4px}
+
+/* ============ HINT BAR (bottom prompt row) — yellow on blue, DOS-style ============ */
+#hintbar{
+  height:16px;flex-shrink:0;padding:0 4px;
+  background:var(--vga-blue);color:var(--vga-yellow);
+  white-space:nowrap;overflow:hidden;font-size:16px;
 }
-#tabContent{padding:10px;overflow-y:auto;flex:1.4;min-height:0}
-.logTitle{
-  font-size:12px;letter-spacing:2px;color:var(--amber-hi);
-  padding:5px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  background:var(--panel2);flex-shrink:0;
-}
-.logTitle::before{content:'══ '}.logTitle::after{content:' ══'}
-/* ============ TV FRAME — EVENT LOG ============ */
-.tv-frame{
-  flex:1;min-height:90px;position:relative;
-  background:url('../img/old-TV.jpg') center/100% 100% no-repeat;
-  overflow:hidden;
-}
-.tv-screen{
-  position:absolute;top:12%;left:12%;right:27%;bottom:22%;
-  overflow-y:auto;
-  background:rgba(8,6,2,.80);
-  border-radius:6%/9%;
-  box-shadow:inset 0 0 22px rgba(0,0,0,.8),inset 0 0 6px rgba(240,192,64,.07);
-  padding:6px 9px;font-size:13px;
-}
+#hintbar b{background:var(--vga-yellow);color:var(--vga-blue);padding:0 2px}
+
 /* ============ WIDGETS ============ */
 .btn{
-  font:inherit;background:transparent;color:var(--amber);
-  border:1px solid var(--amber-dim);padding:1px 8px;cursor:pointer;text-shadow:inherit;
+  font:inherit;background:transparent;color:var(--amber-hi);
+  border:none;padding:0;cursor:pointer;appearance:none;
 }
-.btn:hover:not(:disabled){background:var(--amber);color:#0d0d0d;text-shadow:none}
-.btn:focus-visible{outline:1px dashed var(--amber-hi);outline-offset:2px}
-.btn:disabled{color:#5b4d22;border-color:#33290e;cursor:not-allowed}
-.btn.warn{color:var(--red);border-color:#7a2c26}
-.btn.warn:hover:not(:disabled){background:var(--red);color:#0d0d0d}
-.btn.cy{color:var(--cyan);border-color:#27606f}
-.btn.cy:hover:not(:disabled){background:var(--cyan);color:#0d0d0d}
-.btn.gr{color:var(--green);border-color:#2f6f2f}
-.btn.gr:hover:not(:disabled){background:var(--green);color:#0d0d0d}
-/* full-width solid-fill rows used in the GAME MENU overlay — .btn's hollow/transparent
-   look reads as "broken" at this size; compact in-game .btn's are untouched */
+.btn::before{content:'[ '}
+.btn::after{content:' ]'}
+.btn:hover:not(:disabled),.btn:focus-visible{background:var(--sel-bg);color:var(--sel-fg);outline:none}
+.btn:disabled{color:var(--amber-dim);cursor:not-allowed}
+.btn.warn{color:var(--vga-lred)}
+.btn.warn:hover:not(:disabled){background:var(--vga-lred);color:var(--vga-black)}
+.btn.cy{color:var(--vga-lcyan)}
+.btn.cy:hover:not(:disabled){background:var(--vga-lcyan);color:var(--vga-black)}
+.btn.gr{color:var(--vga-lgreen)}
+.btn.gr:hover:not(:disabled){background:var(--vga-lgreen);color:var(--vga-black)}
+/* full-width rows used in the GAME MENU overlay */
 .menu-btn{
   display:block;width:100%;text-align:left;
-  background:rgba(240,192,64,.06);border:1px solid var(--line);
-  padding:9px 14px;letter-spacing:1px;
+  background:transparent;border:none;padding:0 4px;
 }
-.menu-btn:hover:not(:disabled){
-  background:rgba(240,192,64,.16);color:var(--amber-hi);text-shadow:inherit;
-  box-shadow:inset 0 0 14px rgba(240,192,64,.18);
-}
-.menu-btn.cy:hover:not(:disabled){color:var(--cyan);background:rgba(84,200,232,.10)}
-.menu-btn.gr:hover:not(:disabled){color:var(--green);background:rgba(111,220,111,.10)}
-.menu-btn.warn:hover:not(:disabled){color:var(--red);background:rgba(255,90,78,.10)}
+.menu-btn:hover:not(:disabled){background:var(--sel-bg);color:var(--sel-fg)}
 .tab{
   font:inherit;background:transparent;color:var(--amber-dim);
-  border:1px solid var(--line);padding:1px 7px;cursor:pointer;letter-spacing:1px;
+  border:none;padding:0;cursor:pointer;
 }
-.tab:hover{color:var(--amber)}
-.tab.on{background:var(--amber);color:#0d0d0d;text-shadow:none}
-.tab.on .kbd{color:#0d0d0d;border-color:#0d0d0d;background:rgba(0,0,0,.15)}
+.tab:hover{color:var(--amber-hi)}
+.tab.on{background:var(--vga-yellow);color:var(--vga-blue)}
+.tab.on .kbd{color:var(--vga-blue);border-color:var(--vga-blue)}
 /* keycap badge — small bordered box showing keyboard shortcut */
 .kbd{
-  display:inline-block;font-size:10px;line-height:1;
-  border:1px solid currentColor;padding:0 3px;border-radius:2px;
-  opacity:.7;margin-right:3px;vertical-align:middle;
+  display:inline-block;font-size:inherit;line-height:1;
+  border:1px solid currentColor;padding:0 2px;
+  opacity:.85;margin-right:2px;vertical-align:middle;
 }
-/* section flash — amber pulse when contextual scroll lands */
-@keyframes secflash{0%,100%{color:var(--amber-hi)}50%{color:var(--amber);background:rgba(240,192,64,.12)}}
+/* section flash — highlight pulse when contextual scroll lands */
+@keyframes secflash{0%,100%{color:var(--amber-hi)}50%{color:var(--vga-white);background:var(--vga-lblue)}}
 .sec.flash{animation:secflash .6s ease 2}
 .row{
   display:flex;justify-content:space-between;align-items:center;
-  gap:8px;padding:4px 0;border-bottom:1px dashed #2c240e;flex-wrap:wrap;
+  gap:8px;padding:0;border-bottom:1px dashed var(--line);flex-wrap:wrap;
 }
 .row .grow{flex:1;min-width:140px}
 .muted{color:var(--grey)}.dim{color:var(--amber-dim)}
 .g{color:var(--green)}.r{color:var(--red)}.c{color:var(--cyan)}.v{color:var(--vio)}
-.sec{margin:10px 0 4px;color:var(--amber-hi);letter-spacing:1px}
-.sec::before{content:'── '}.sec::after{content:' ──'}
+.sec{margin:4px 0 2px;color:var(--amber-hi)}
+.sec::before{content:'═══ '}.sec::after{content:' ═══'}
 .kv{display:flex;justify-content:space-between;gap:6px}
 .bar{letter-spacing:0}
 /* log entries */
-.le{padding:1px 0;animation:fadein .25s ease}
-@keyframes fadein{from{opacity:0;transform:translateY(-2px)}to{opacity:1}}
-.le .tt{color:#b89640;margin-right:6px}
+.le{padding:0}
+.le .tt{color:var(--amber-dim);margin-right:6px}
 .le.eco{color:var(--green)}.le.war{color:var(--red)}.le.spy{color:var(--cyan)}
-.le.diplo{color:var(--vio)}.le.sys{color:#cdbd86}.le.nuke{color:#ffdf6b;font-weight:bold}
-.le.intel{color:var(--cyan);opacity:.8}
+.le.diplo{color:var(--vio)}.le.sys{color:var(--vga-lgray)}.le.nuke{color:var(--vga-yellow);font-weight:bold}
+.le.intel{color:var(--cyan)}
 /* ranking */
-.rrow{display:flex;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px dashed #2c240e}
+.rrow{display:flex;gap:6px;align-items:baseline;padding:0;border-bottom:1px dashed var(--line)}
 .rrow .pos{width:22px;color:var(--amber-dim)}
 .rrow .nn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rrow .sc{color:var(--amber-hi)}
-.rrow.me .nn{color:var(--amber-hi);font-weight:bold}
-.rrow.dead{color:#4d4434;text-decoration:line-through}
-.rrow.dead .sc{color:#4d4434}
-/* ============ OVERLAYS ============ */
+.rrow.me .nn{color:var(--vga-yellow);font-weight:bold}
+.rrow.dead{color:var(--amber-dim);text-decoration:line-through}
+.rrow.dead .sc{color:var(--amber-dim)}
+
+/* ============ OVERLAYS — full-screen DOS pages, clipped to #screen ============ */
 .overlay{
-  position:fixed;inset:0;z-index:40;background:rgba(10,9,3,.96);
-  display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow-y:auto;
+  position:absolute;inset:0;z-index:40;background:var(--vga-blue);
+  display:flex;align-items:flex-start;justify-content:center;padding:8px;overflow-y:auto;
 }
 .overlay.hidden{display:none}
-.obox{max-width:860px;width:100%;border:1px solid var(--line);background:var(--panel);padding:18px;margin:auto}
-.obox pre{color:var(--amber-hi);overflow-x:auto;font-size:12px;line-height:1.2;margin-bottom:10px}
-.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.obox{max-width:100%;width:100%;border:1px solid var(--vga-white);background:var(--vga-blue);padding:8px;margin:auto}
+.obox pre{color:var(--amber-hi);overflow-x:auto;font-size:16px;line-height:16px;margin-bottom:6px}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 .fcard{
-  border:1px solid var(--amber-dim);padding:10px;cursor:pointer;background:transparent;
-  color:var(--amber);font:inherit;text-align:left;text-shadow:inherit;
+  border:1px solid var(--amber-dim);padding:4px;cursor:pointer;background:transparent;
+  color:var(--amber);font:inherit;text-align:left;
 }
-.fcard:hover{background:var(--amber);color:#0d0d0d;text-shadow:none}
-.fcard:hover .muted,.fcard:hover .g{color:#0d0d0d}
-.fcard.on{border-color:var(--amber-hi);background:#2a2208;color:var(--amber-hi)}
+.fcard:hover{background:var(--sel-bg);color:var(--sel-fg)}
+.fcard:hover .muted,.fcard:hover .g{color:var(--sel-fg)}
+.fcard.on{border-color:var(--amber-hi);background:var(--vga-lblue);color:var(--amber-hi)}
 .fcard.on .g{color:var(--green)}
-.fcard b{font-size:16px;letter-spacing:1px}
+.fcard b{letter-spacing:1px}
 /* ============ NUCLEAR BLAST OVERLAY ============ */
 #blastOverlay{
-  position:fixed;inset:0;z-index:60;
+  position:absolute;inset:0;z-index:60;
   background:#000 url('../img/nuclear_blast.jpg') center/cover no-repeat;
   opacity:0;transition:opacity .15s ease;pointer-events:none;
 }
@@ -215,205 +193,91 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 #blastOverlay.blast-fade{opacity:0;transition:opacity .6s ease}
 /* ============ ATTACK-RESULT OVERLAY (player attacks only) ============ */
 #attackOverlay{
-  position:fixed;inset:0;z-index:61;
+  position:absolute;inset:0;z-index:61;
   background:#000 center/cover no-repeat;
   opacity:0;transition:opacity .2s ease;pointer-events:none;
 }
 #attackOverlay.show{opacity:1;pointer-events:auto;cursor:pointer}
 .atk-bar{
   position:absolute;left:0;right:0;bottom:0;
-  background:rgba(8,6,2,.85);border-top:2px solid var(--amber-dim);
-  padding:12px 18px;text-align:center;letter-spacing:2px;font-size:15px;font-weight:bold;
-  text-shadow:0 0 8px rgba(240,192,64,.4);
+  background:var(--vga-blue);border-top:2px solid var(--vga-white);
+  padding:4px 8px;text-align:center;font-weight:bold;
 }
 .atk-bar.g{color:var(--green);border-top-color:var(--green)}
 .atk-bar.r{color:var(--red);border-top-color:var(--red)}
 /* ============ END-GAME STATS TABLE ============ */
-.statab{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
-.statab th{color:var(--amber-dim);letter-spacing:1px;padding:3px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.statab{width:100%;border-collapse:collapse;margin-top:4px}
+.statab th{color:var(--amber-dim);padding:0 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .statab th:first-child{text-align:left}
-.statab td{padding:3px 6px;border-bottom:1px dashed #2c240e;color:var(--amber);text-align:right;white-space:nowrap}
+.statab td{padding:0 4px;border-bottom:1px dashed var(--line);color:var(--amber);text-align:right;white-space:nowrap}
 .statab td:first-child{text-align:left}
 .statab tr.me td{color:var(--amber-hi);font-weight:bold}
-.statab tr.dead td{color:#4d4434}
-/* ============ ENHANCED TITLE HEADING ============ */
-.eixo-title{margin-bottom:12px;text-align:center}
+.statab tr.dead td{color:var(--amber-dim)}
+/* ============ TITLE ART (chunky block-outline, built from rectangular strokes) ============ */
+.eixo-title{margin-bottom:6px;text-align:center}
 .et-art{
-  color:var(--amber-dim);font-family:var(--mono);
-  font-size:clamp(10px,1.6vw,12px);line-height:1.4;margin:0 0 6px;overflow-x:auto;
-  text-align:left;display:inline-block;
-  text-shadow:0 0 6px rgba(240,192,64,.35);
+  color:var(--vga-lcyan);font-family:var(--mono);
+  font-size:16px;line-height:16px;margin:0 0 4px;overflow-x:auto;
+  text-align:left;display:inline-block;white-space:pre;
 }
-.et-wordmark{
-  font-family:var(--mono);font-size:clamp(14px,2.4vw,18px);
-  letter-spacing:2px;margin:4px 0 2px;
-}
-.et-hi{
-  color:var(--amber-hi);
-  text-shadow:0 0 10px rgba(240,192,64,.75),0 0 28px rgba(240,192,64,.38),0 0 55px rgba(240,192,64,.15);
-}
-.et-sub-line{margin:2px 0}
-.et-rule{color:var(--amber-dim);opacity:.55;letter-spacing:0}
-.et-tagline{margin-top:4px}
-.et-sub{color:var(--amber-dim);letter-spacing:2px;font-size:clamp(9px,1.4vw,11px)}
+.et-wordmark{font-family:var(--mono);font-size:16px;margin:2px 0}
+.et-hi{color:var(--vga-yellow)}
+.et-sub-line{margin:0}
+.et-rule{color:var(--amber-dim)}
+.et-tagline{margin-top:2px}
+.et-sub{color:var(--vga-lcyan)}
 /* ============ BOOT MENU — start screen sections ============ */
-.boot-section{margin:10px 0 4px;padding:8px 0 4px;border-top:1px dashed var(--line)}
-.boot-label{font-size:11px;color:var(--amber-dim);letter-spacing:2px;margin-bottom:6px}
-.boot-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.boot-blurb{font-size:12px;color:var(--grey);min-height:1.4em}
+.boot-section{margin:4px 0 2px;padding:2px 0;border-top:1px dashed var(--line)}
+.boot-label{color:var(--vga-lcyan);margin-bottom:2px}
+.boot-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.boot-blurb{color:var(--grey);min-height:16px}
 /* difficulty button — highlighted when selected */
-.diff-btn{letter-spacing:1px;font-size:12px}
-.diff-btn.on{
-  color:var(--amber-hi);border-color:var(--amber-hi);
-  background:rgba(240,192,64,.10);
-  text-shadow:0 0 8px rgba(240,192,64,.5);
-}
-/* INSERT NATION blinking prompt */
+.diff-btn{}
+.diff-btn.on{color:var(--vga-blue);background:var(--vga-yellow)}
+/* INSERT NATION blinking prompt — yellow-on-blue DOS command prompt */
 .insert-prompt{
-  text-align:center;margin:14px 0 10px;
-  font-size:clamp(13px,2vw,16px);letter-spacing:3px;
-  color:var(--amber-hi);
-  text-shadow:0 0 12px rgba(240,192,64,.6),0 0 30px rgba(240,192,64,.3);
+  text-align:center;margin:6px 0;
+  color:var(--vga-blue);background:var(--vga-yellow);
   cursor:default;
 }
-/* ============ THEME PICKER WIDGET ============ */
-.theme-pick{display:flex;gap:6px;margin:0 0 2px}
-.tpick{
-  font:inherit;background:transparent;color:var(--amber-dim);
-  border:1px solid var(--line);padding:2px 10px;cursor:pointer;
-  text-shadow:inherit;letter-spacing:1px;font-size:12px;
-}
-.tpick:hover:not(.on){color:var(--amber);border-color:var(--amber-dim)}
-.tpick.on{
-  color:var(--amber-hi);border-color:var(--amber-hi);
-  background:rgba(240,192,64,.08);
-  text-shadow:0 0 8px rgba(240,192,64,.4);
-}
-/* ============ NASA MISSION CONTROL THEME ============ */
-body.theme-nasa{
-  --bg:#020a18;--panel:#030c1e;--panel2:#041020;--line:#0d2d54;
-  background-color:#020a18;
-  background-image:
-    radial-gradient(1.3px 1.3px at  15px 23px,#ffffff,transparent),
-    radial-gradient(1.1px 1.1px at  73px  8px,rgba(200,225,255,.9),transparent),
-    radial-gradient(1.2px 1.2px at 138px 51px,#ffffff,transparent),
-    radial-gradient(1.0px 1.0px at 201px 17px,rgba(255,245,200,.9),transparent),
-    radial-gradient(1.3px 1.3px at 264px 70px,#ffffff,transparent),
-    radial-gradient(1.1px 1.1px at 326px 36px,rgba(200,225,255,.8),transparent),
-    radial-gradient(1.2px 1.2px at 389px 81px,#ffffff,transparent),
-    radial-gradient(0.7px 0.7px at  41px 87px,rgba(255,255,255,.45),transparent),
-    radial-gradient(0.6px 0.6px at 109px 44px,rgba(200,225,255,.40),transparent),
-    radial-gradient(0.7px 0.7px at 176px  6px,rgba(255,255,255,.50),transparent),
-    radial-gradient(0.6px 0.6px at 243px 93px,rgba(255,255,255,.40),transparent),
-    radial-gradient(0.7px 0.7px at 308px 29px,rgba(200,225,255,.45),transparent),
-    radial-gradient(0.6px 0.6px at 357px 68px,rgba(255,255,255,.38),transparent),
-    radial-gradient(ellipse 55% 45% at 18% 60%,rgba(0,45,130,.18) 0%,transparent 65%),
-    radial-gradient(ellipse 40% 55% at 82% 28%,rgba(0,25,100,.13) 0%,transparent 65%);
-  background-size:
-    400px 100px,400px 100px,400px 100px,400px 100px,
-    400px 100px,400px 100px,400px 100px,
-    400px 100px,400px 100px,400px 100px,
-    400px 100px,400px 100px,400px 100px,
-    100% 100%,100% 100%;
-  background-repeat:
-    repeat,repeat,repeat,repeat,repeat,repeat,repeat,
-    repeat,repeat,repeat,repeat,repeat,repeat,
-    no-repeat,no-repeat;
-  animation:nasaStarDrift 22s linear infinite;
-}
-@keyframes nasaStarDrift{
-  from{background-position:
-    0 0,   0 0,   0 0,   0 0,   0 0,   0 0,   0 0,
-    0 0,   0 0,   0 0,   0 0,   0 0,   0 0,
-    50% 50%,50% 50%}
-  to{background-position:
-    0 100px,0 100px,0 100px,0 100px,0 100px,0 100px,0 100px,
-    0 100px,0 100px,0 100px,0 100px,0 100px,0 100px,
-    50% 50%,50% 50%}
-}
-body.theme-nasa .overlay,body.theme-nasa #factionOverlay{background:rgba(2,10,25,.90)}
-@media(prefers-reduced-motion:reduce){body.theme-nasa{animation:none}}
-/* ============ NEON THEME (VSCode-inspired) ============ */
-body.theme-vscode{
-  --bg:#1e1e1e;--panel:#252526;--panel2:#2d2d30;--line:#3c3c3c;
-  --amber:#d4d4d4;--amber-hi:#ffffff;--amber-dim:#858585;
-  --green:#6a9955;--red:#f44747;--cyan:#4ec9b0;--vio:#c586c0;
-  text-shadow:none;
-}
-body.theme-vscode #topbar{background:linear-gradient(to bottom,#2d2d30,#252526)}
-body.theme-vscode .btn,body.theme-vscode .tab,body.theme-vscode .tpick{
-  text-shadow:none;
-}
-body.theme-vscode .panel>h2,body.theme-vscode .logTitle,body.theme-vscode .insert-prompt{
-  color:#569cd6;text-shadow:0 0 6px rgba(86,156,214,.4);
-}
-body.theme-vscode .et-hi{
-  color:#569cd6;
-  text-shadow:0 0 10px rgba(86,156,214,.7),0 0 28px rgba(86,156,214,.3);
-}
-body.theme-vscode .diff-btn.on,body.theme-vscode .tpick.on{
-  color:#4ec9b0;border-color:#4ec9b0;background:rgba(78,201,176,.08);text-shadow:none;
-}
-/* ============ MOBILE / TOUCH ============ */
-@media (max-width:840px){
-  body{overflow:auto;height:auto}
-  #app{grid-template-columns:1fr;height:auto}
-  .panel{min-height:auto;max-height:none}
-  #tabContent{max-height:55vh}
-  .tv-frame{max-height:38vh}
-  #rank,#detail{max-height:40vh}
-  #defcon{font-size:12px;gap:6px}
-  #hud{font-size:12px;gap:2px 10px}
-  .fgrid{grid-template-columns:1fr 1fr}
-}
-@media (max-width:480px){
-  .fgrid{grid-template-columns:1fr}
-  .btn,.tab,.fcard,.tpick,.diff-btn{min-height:40px;padding:7px 11px}
-  .boot-row{gap:4px}
-  .tv-frame{max-height:32vh}
-}
+.fgrid{padding-bottom:4px}
+
+/* ============ ASCII art frame (art-deco stars, kept from original — recolored) ============ */
+
+/* ============ MOBILE / TOUCH — page stays responsive; #screen itself never resizes ============ */
 @media (pointer:coarse){
-  .btn,.tab,.fcard,.tpick,.diff-btn{min-height:40px;padding:7px 11px}
+  .btn::before{content:'['}.btn::after{content:']'}
 }
-/* hide TV image until game starts — prevents bleed-through on start screen */
-body:not(.ingame) .tv-frame{visibility:hidden}
-/* wide/landscape screens (PC monitors): old-TV.jpg stretches badly at this aspect ratio —
-   swap to the flat-screen PNG, which needs its own glass insets (different bezel geometry) */
-@media (min-width:841px) and (orientation:landscape){
-  .tv-frame{background-image:url('../img/tv-landcape-new.png')}
-  .tv-screen{top:8%;left:4%;right:4%;bottom:22%}
-}
+
 /* ============ WORLD NEWS BROADCAST OVERLAY ============ */
 #broadcastOverlay{
-  background:rgba(4,3,1,.97);flex-direction:column;
+  background:var(--vga-blue);flex-direction:column;
   align-items:center;justify-content:center;z-index:45;
 }
 .bc-box{
-  max-width:640px;width:100%;border:2px solid var(--amber-dim);
-  background:rgba(13,10,4,.96);padding:22px 26px;
-  box-shadow:0 0 40px rgba(240,192,64,.15),inset 0 0 30px rgba(0,0,0,.5);
+  max-width:100%;width:100%;border:1px solid var(--vga-white);
+  background:var(--vga-blue);padding:8px;
 }
-.bc-header{
-  font-size:13px;letter-spacing:3px;color:var(--amber-hi);
-  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px;
-  text-align:center;
-}
-.bc-header::before{content:'📺 '}.bc-header::after{content:' 📺'}
-.bc-body{min-height:140px;display:flex;flex-direction:column;gap:8px}
-.bc-line{
-  padding:6px 0;border-bottom:1px dashed #2c240e;
-  animation:fadein .3s ease;font-size:14px;
-}
-.bc-dots{display:flex;gap:5px;justify-content:center;margin:14px 0 10px}
-.bc-dot{width:8px;height:8px;border:1px solid var(--amber-dim);border-radius:50%;display:inline-block}
+.bc-header{color:var(--vga-yellow);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:6px;text-align:center}
+.bc-body{min-height:96px;display:flex;flex-direction:column;gap:2px}
+.bc-line{padding:0;border-bottom:1px dashed var(--line)}
+.bc-dots{display:flex;gap:4px;justify-content:center;margin:6px 0 4px}
+.bc-dot{width:8px;height:8px;border:1px solid var(--amber-dim);display:inline-block}
 .bc-dot.done{background:var(--amber-dim)}
-.bc-dot.active{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+.bc-dot.active{background:var(--vga-yellow)}
 .bc-skip{
-  display:block;margin:10px auto 0;font:inherit;background:transparent;
-  color:var(--amber-dim);border:1px solid var(--line);padding:3px 18px;cursor:pointer;
+  display:block;margin:6px auto 0;font:inherit;background:transparent;
+  color:var(--amber-dim);border:1px solid var(--line);padding:0 8px;cursor:pointer;
 }
-.bc-skip:hover{color:var(--amber);border-color:var(--amber-dim)}
+.bc-skip:hover{color:var(--amber-hi);background:var(--sel-bg)}
+
+/* ============ BOOT INTRO (BIOS/DOS startup, skippable) ============ */
+#bootOverlay{
+  position:absolute;inset:0;z-index:70;background:var(--vga-black);color:var(--vga-lgray);
+  padding:8px;overflow:hidden;white-space:pre-wrap;
+}
+#bootOverlay.hidden{display:none}
+
 @media(prefers-reduced-motion:reduce){
   .cursor::after,.blink{animation:none}
-  .le{animation:none}
 }
