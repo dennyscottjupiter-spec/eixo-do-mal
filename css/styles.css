@@ -18,12 +18,39 @@
   --sel-bg:var(--vga-lcyan); --sel-fg:var(--vga-blue);
   --mono:'IBM VGA','Courier New',Courier,monospace;
   --cell-w:8px; --cell-h:16px;
+  --letterbox:#333;
+}
+/* ============ THEMES — swap the raw VGA palette + --line/--letterbox; every other rule
+   references these vars (or the semantic aliases above), so nothing else needs to change.
+   Invariant: --vga-blue stays DARK (bg + ink-on-highlight text), --vga-yellow/--vga-lcyan/
+   --vga-white stay BRIGHT (highlight backgrounds + accent text) — keeps every existing
+   contrast pair (.tab.on, .sel, .diff-btn.on, #hintbar, .insert-prompt…) working untouched. */
+:root[data-theme="vsc"]{
+  --vga-black:#1e1e1e; --vga-blue:#1e1e1e; --vga-green:#6a9955; --vga-cyan:#4ec9b0;
+  --vga-red:#f44747; --vga-magenta:#c586c0; --vga-brown:#d7ba7d; --vga-lgray:#d4d4d4;
+  --vga-dgray:#3c3c3c; --vga-lblue:#569cd6; --vga-lgreen:#b5cea8; --vga-lcyan:#4fc1ff;
+  --vga-lred:#f14c4c; --vga-lmagenta:#c586c0; --vga-yellow:#dcdcaa; --vga-white:#ffffff;
+  --line:#3c3c3c; --letterbox:#181818;
+}
+:root[data-theme="sepia"]{
+  --vga-black:#1a1108; --vga-blue:#2b1d0e; --vga-green:#8fa85a; --vga-cyan:#c99a5b;
+  --vga-red:#c9682f; --vga-magenta:#b98060; --vga-brown:#8a6a3a; --vga-lgray:#e6d2ae;
+  --vga-dgray:#4a3a24; --vga-lblue:#5a4222; --vga-lgreen:#b8cf7a; --vga-lcyan:#e0b96a;
+  --vga-lred:#e2793f; --vga-lmagenta:#d19a72; --vga-yellow:#f4c86a; --vga-white:#fbead0;
+  --line:#5a4327; --letterbox:#20150a;
+}
+:root[data-theme="terminal"]{
+  --vga-black:#0a0e14; --vga-blue:#0a0e14; --vga-green:#3ddc84; --vga-cyan:#57e6e0;
+  --vga-red:#ff5c57; --vga-magenta:#ff6ac1; --vga-brown:#6b7280; --vga-lgray:#c8d3e0;
+  --vga-dgray:#1f2937; --vga-lblue:#57c7ff; --vga-lgreen:#5af78e; --vga-lcyan:#57e6e0;
+  --vga-lred:#ff5c57; --vga-lmagenta:#ff6ac1; --vga-yellow:#e3f6a6; --vga-white:#f1f5f9;
+  --line:#1f2937; --letterbox:#05070a;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;min-height:100dvh}
 body{
   display:flex;align-items:center;justify-content:center;
-  background:#333;color:var(--amber);font-family:var(--mono);
+  background:var(--letterbox);color:var(--amber);font-family:var(--mono);
   font-size:16px;line-height:16px;letter-spacing:0;overflow:hidden;
   -webkit-tap-highlight-color:transparent;
   image-rendering:pixelated;
@@ -295,3 +322,28 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 @media(prefers-reduced-motion:reduce){
   .cursor::after,.blink{animation:none}
 }
+
+/* ============ THEME PICKER — floating control, lives outside #screen so it stays fixed
+   to the real browser viewport regardless of the canvas's transform:scale ============ */
+.theme-fab{
+  position:fixed;top:12px;right:12px;z-index:200;
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);
+  color:#fff;font-size:15px;line-height:1;cursor:pointer;appearance:none;
+  display:flex;align-items:center;justify-content:center;
+  font-family:system-ui,sans-serif;
+}
+.theme-fab:hover{background:rgba(0,0,0,.8)}
+.theme-menu{
+  position:fixed;top:50px;right:12px;z-index:200;
+  background:#1a1a1a;border:1px solid rgba(255,255,255,.25);border-radius:8px;
+  padding:6px;display:flex;flex-direction:column;gap:2px;min-width:150px;
+  font-family:system-ui,sans-serif;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.4);
+}
+.theme-menu.hidden{display:none}
+.theme-opt{
+  font:inherit;background:transparent;border:none;color:#eee;text-align:left;
+  padding:6px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;appearance:none;
+}
+.theme-opt:hover{background:rgba(255,255,255,.12)}
+.theme-opt.on{background:rgba(255,255,255,.2);font-weight:600}

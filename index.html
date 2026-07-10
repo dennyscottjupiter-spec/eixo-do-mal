@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EIXO DO MAL — World Domination Terminal</title>
 <link rel="stylesheet" href="./css/styles.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('eixo-theme') || 'terminal';</script>
 </head>
 <body>
 <div id="screen">
@@ -41,6 +42,13 @@
 <div id="attackOverlay" class="hidden"></div>
 <div id="bootOverlay" class="hidden"></div>
 </div>
+<button id="themeBtn" class="theme-fab" title="Change color theme" aria-haspopup="true">☀️</button>
+<div id="themeMenu" class="theme-menu hidden" role="menu">
+  <button class="theme-opt" data-theme="blue" role="menuitem">🔵 DOS Blue</button>
+  <button class="theme-opt" data-theme="vsc" role="menuitem">🟦 VS Code Dark</button>
+  <button class="theme-opt" data-theme="sepia" role="menuitem">🟤 Sepia</button>
+  <button class="theme-opt" data-theme="terminal" role="menuitem">🟢 Modern Terminal</button>
+</div>
 <script>
 /* Letterbox/scale the fixed 640x400 native canvas to fit the window — RetroArch-style. */
 (function(){
@@ -51,6 +59,25 @@
   }
   window.addEventListener('resize', fit);
   fit();
+})();
+/* Theme picker — independent of the game's H/data-a action system; works pre-game too. */
+(function(){
+  var btn=document.getElementById('themeBtn'), menu=document.getElementById('themeMenu');
+  function refresh(){
+    var cur=document.documentElement.dataset.theme;
+    Array.prototype.forEach.call(menu.children, function(b){
+      b.classList.toggle('on', b.dataset.theme===cur);
+    });
+  }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); menu.classList.toggle('hidden'); });
+  menu.addEventListener('click', function(e){
+    var b=e.target.closest('[data-theme]'); if(!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    localStorage.setItem('eixo-theme', b.dataset.theme);
+    refresh(); menu.classList.add('hidden');
+  });
+  document.addEventListener('click', function(){ menu.classList.add('hidden'); });
+  refresh();
 })();
 </script>
 <!-- Firebase Realtime Database (official Google CDN) -->
