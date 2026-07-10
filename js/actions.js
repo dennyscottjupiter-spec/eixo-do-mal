@@ -190,10 +190,21 @@ function endTurnResolve(){
   return pickHeadlines(G.turnEvents);
 }
 
+/* serializeSave/silentSave — shared by the manual SAVE GAME button and the
+   automatic end-of-turn autosave (which swallows storage errors — manual
+   save still surfaces them via alert()). */
+function serializeSave(){
+  return JSON.stringify({G,UIdiff:UI.difficulty,UItab:UI.tab,UIatk:UI.attackTarget});
+}
+function silentSave(){
+  if(!G||!G.started||G.over) return;
+  try{ localStorage.setItem('eixo-save',serializeSave()); }catch(e){}
+}
+
 function endTurn(){
   if(G.over) return;
   const highlights=endTurnResolve();
-  const finish=()=>{ checkAll(); render(); };
+  const finish=()=>{ checkAll(); silentSave(); render(); };
   if(UI.broadcast!==false && highlights.length>0)
     playBroadcast(highlights, finish);
   else
@@ -232,8 +243,8 @@ Object.assign(H, {
   saveGame:()=>{
     if(!G||!G.started||G.over) return;
     try{
-      localStorage.setItem('eixo-save',JSON.stringify({G,UIdiff:UI.difficulty,UItab:UI.tab,UIatk:UI.attackTarget}));
-      if(G&&G.started) log('sys','💾 Game saved to browser storage.');
+      localStorage.setItem('eixo-save',serializeSave());
+      log('sys','💾 Game saved to browser storage.');
       $('menuOverlay').classList.add('hidden'); render();
     } catch(e){ alert('Save failed: '+e.message); }
   },

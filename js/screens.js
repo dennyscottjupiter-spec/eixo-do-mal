@@ -393,5 +393,23 @@ document.addEventListener('keydown',e=>{
   }
 });
 
+/* ---------- continue-saved-game prompt — yellow-on-blue, like a DOS command prompt ---------- */
+function offerContinue(){
+  if(!localStorage.getItem('eixo-save')){ render(); return; }
+  const el=$('bootOverlay');
+  el.classList.remove('hidden');
+  el.classList.add('prompt');
+  el.innerHTML='Continue saved game? [Y/N]<span class="cursor"></span>';
+  function onKey(e){
+    const k=e.key.toLowerCase();
+    if(k!=='y'&&k!=='n') return;
+    e.preventDefault(); e.stopPropagation();
+    document.removeEventListener('keydown',onKey,true);
+    el.classList.add('hidden'); el.classList.remove('prompt'); el.innerHTML='';
+    if(k==='y') H.loadGame(); else render();
+  }
+  document.addEventListener('keydown',onKey,true);
+}
+
 UI.broadcast = localStorage.getItem('eixo-broadcast')!=='off';  // default ON
-playBootIntro(render);   // BIOS/DOS boot intro, then first paint → faction select
+playBootIntro(offerContinue);   // BIOS/DOS boot intro → continue prompt (if a save exists) → faction select
