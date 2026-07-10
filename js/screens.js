@@ -33,14 +33,60 @@ function renderHelp(){
 <div class="sec">HOW TO PLAY — EIXO DO MAL</div>
 <div class="sec">GOAL</div>
 <div class="muted">Dominate the world — either by bending 4 of the 6 nations to your will, or by detonating a nuclear warhead while ranked #1. Six rogue states, one throne.</div>
-<div class="sec">EACH TURN</div>
-<div class="muted">You get <b>10 actions</b>. Spend them on the 7 tabs. Most cost 1 action; ground assaults cost 2. Press <b>Enter</b> (or END TURN) when done. Then all rivals act simultaneously.</div>
+<div class="sec">SETUP</div>
+<div class="muted">You pick 1 of 12 factions; the game seats 5 random rivals against you, each running a different AI personality (aggressive, defensive, economic, espionage, or balanced) — they build, attack, and strike deals differently, so no two games play the same. Every faction has its own passive bonus (extra gold/oil/pop growth, cheaper spies or training, stronger attack/defense) — hover each flag on the faction-select screen for details. You start with 1,500 gold, 120 oil, 600 food, 60 industry, 1,000 population and 25 acres of land. Difficulty (chosen at game start) scales how strong and how fast rivals attack; EASY also gives you a starting bonus.</div>
+<div class="sec">EACH TURN &amp; ACTION COSTS</div>
+<div class="muted">
+You get <b>10 actions</b> per turn. Press <b>Enter</b> (or END TURN) when done — then all rivals act.<br>
+• <b>1 action</b>: BUILD, TRAIN, research, MARKET buy/sell, IMF loan/repay, COLLECT, EXPLORE, a DIPLO proposal, a single SPY mission.<br>
+• <b>2 actions</b>: any ATTACK — ground, air, or marine.<br>
+• Max <b>${CONFIG.maxOpsPerTarget} hostile ops</b> (attacks + spy missions combined) against the same nation per turn — after that they're on HIGH ALERT and immune to further hits from you until your next turn.
+</div>
+<div class="sec">RESOURCES (top bar)</div>
+<div class="muted">
+💰 <b>Gold</b> — your currency. Income = population×0.5 + banks×60/turn, scaled by your Industry multiplier and any faction/tech bonuses.<br>
+🛢️ <b>Oil</b> — fuels tanks and jets. If it hits zero, tanks and jets fight at 50% power until you produce or buy more.<br>
+🌾 <b>Food</b> — feeds your army and population. Goes negative → FAMINE: −5% population and a morale crash, every turn it stays negative. Build Farms early.<br>
+⚙️ <b>Industry</b> — produced only by Factories (+8/turn each). Multiplies ALL building output up to 2× at 300 industry — and is separately <i>spent</i> (not produced) when constructing most buildings, alongside gold.<br>
+👥 <b>Population</b> — grows 2%/turn while fed, capped at 2,000 + 400 per building. Drives your base gold income.<br>
+🗺 <b>Land (acres)</b> — every building costs 1 acre. EXPLORE claims more for 50 + 2×your-land gold — cost rises and yield falls as your nation grows.
+</div>
+<div class="sec">💰 COLLECT — HOW THE "TAX RATE" WORKS</div>
+<div class="muted" style="border:1px solid var(--amber-dim);padding:4px;margin-bottom:2px">
+Pressing COLLECT (Space) grabs a slice of your income <b>right now</b> instead of waiting for end of turn. The rate depends on how many times you've already pressed it <b>this same turn</b> — it is <i>not</i> tied to which turn number of the game you're on:<br>
+&nbsp;&nbsp;1st COLLECT this turn: <b>100%</b> &nbsp;·&nbsp; 2nd: <b>75%</b> &nbsp;·&nbsp; 3rd: <b>50%</b> &nbsp;·&nbsp; 4th: <b>25%</b> &nbsp;·&nbsp; 5th and beyond: <b>10%</b><br>
+The rate snaps back to 100% the instant your next turn begins. One COLLECT every turn is always full-rate free money — mashing it 4-5 times in the same turn is what triggers the "tax".
+</div>
+<div class="sec">BUILDINGS (BUILD tab)</div>
+<div class="muted">
+Every building costs gold <i>and</i> industry to construct, and permanently occupies 1 acre of land:<br>
+🛢️ <b>Oil Field</b> — ${CONFIG.buildings.oilField.g}g + ${CONFIG.buildings.oilField.ind} industry — ${CONFIG.buildings.oilField.d}<br>
+🌾 <b>Farm</b> — ${CONFIG.buildings.farm.g}g + ${CONFIG.buildings.farm.ind} industry — ${CONFIG.buildings.farm.d}<br>
+⚙️ <b>Factory</b> — ${CONFIG.buildings.factory.g}g + ${CONFIG.buildings.factory.ind} industry — ${CONFIG.buildings.factory.d} (the only industry producer)<br>
+💰 <b>Bank</b> — ${CONFIG.buildings.bank.g}g + ${CONFIG.buildings.bank.ind} industry — ${CONFIG.buildings.bank.d}<br>
+🛡️ <b>Barracks</b> — ${CONFIG.buildings.barracks.g}g + ${CONFIG.buildings.barracks.ind} industry — ${CONFIG.buildings.barracks.d}<br>
+🧱 <b>Bunker</b> — ${CONFIG.buildings.bunker.g}g + ${CONFIG.buildings.bunker.ind} industry — ${CONFIG.buildings.bunker.d}<br>
+🔬 <b>Research Lab</b> — ${CONFIG.buildings.lab.g}g + ${CONFIG.buildings.lab.ind} industry — ${CONFIG.buildings.lab.d}<br>
+☢️ <b>Nuclear Facility</b> — ${CONFIG.buildings.nuclearFacility.g}g + ${CONFIG.buildings.nuclearFacility.ind} industry — ${CONFIG.buildings.nuclearFacility.d} (requires the Nuclear Physics tech first)
+</div>
+<div class="sec">UNITS (TRAIN tab)</div>
+<div class="muted">
+Trained in batches; each batch also costs food:<br>
+🪖 <b>Infantry</b> — ${CONFIG.units.infantry.g}g, batch of ${CONFIG.units.infantry.batch} — atk ${CONFIG.units.infantry.atk} / def ${CONFIG.units.infantry.def}, no oil upkeep — always fights at full strength<br>
+🚙 <b>Tank</b> — ${CONFIG.units.tank.g}g, batch of ${CONFIG.units.tank.batch} — atk ${CONFIG.units.tank.atk} / def ${CONFIG.units.tank.def}, needs oil or fights at 50%<br>
+✈️ <b>Jet Fighter</b> — ${CONFIG.units.jet.g}g, batch of ${CONFIG.units.jet.batch} — atk ${CONFIG.units.jet.atk} / def ${CONFIG.units.jet.def}, oil-hungry — also intercepts incoming SCUDs<br>
+🕵️ <b>Spy</b> — ${CONFIG.units.spy.g}g, batch of ${CONFIG.units.spy.batch} — no combat stats, runs covert ops<br>
+🗼 <b>Turret</b> — ${CONFIG.units.turret.g}g, batch of ${CONFIG.units.turret.batch} — def ${CONFIG.units.turret.def} only, static (never lost in combat, no upkeep), capped at 1 per acre of land<br>
+⚓ <b>Marine</b> — ${CONFIG.units.marine.g}g, batch of ${CONFIG.units.marine.batch} — atk ${CONFIG.units.marine.atk} / def ${CONFIG.units.marine.def}, amphibious — bypasses half of the defender's turrets and bunker bonus<br>
+🚀 <b>SCUD Missile</b> — ${CONFIG.units.scud.g}g, one-use — destroys 2-3 enemy buildings from any range, may be shot down by defending jets<br>
+☢️ <b>Warhead</b> — not trained here; assembled after finishing the nuclear tech path (see WIN CONDITIONS)
+</div>
 <div class="sec">TABS AT A GLANCE</div>
 <div class="muted">
 🏗 <b>BUILD</b>   — construct buildings that earn resources every turn<br>
 🎖 <b>TRAIN</b>   — recruit infantry, tanks, jets, spies, turrets, missiles<br>
 🏷 <b>MARKET</b>  — buy/sell oil and food for gold; borrow from the IMF<br>
-⚔️ <b>ATTACK</b>  — ground assault, SCUD strike, or nuclear detonation<br>
+⚔️ <b>ATTACK</b>  — ground assault, air strike, marine assault, SCUD strike, or nuclear detonation<br>
 🕶️ <b>SPY</b>     — steal gold, destroy buildings, kill population, or gather intel<br>
 🔬 <b>TECH</b>    — research upgrades; tier 3-4 leads to the nuclear path<br>
 🤝 <b>DIPLO</b>   — alliances count toward Domination; vassals pay tribute
@@ -52,17 +98,13 @@ Three attack doctrines — all cost 2 actions:<br>
 • <b>✈️ AIR STRIKE</b> — jets bomb 2–4 enemy buildings. <i>No land seized</i>, but destroys infrastructure. Jets risk interception by the defender's jets — the more enemy jets, the higher your losses.<br>
 • <b>⚓ MARINE ASSAULT</b> — amphibious troops bypass half of the defender's turrets and bunker bonuses. Great for cracking fortress nations. Seizes land (10%) and loots gold (8%).<br>
 • <b>Oil shortage</b> cuts tank and jet attack power by 50% — always keep oil positive.<br>
-• <b>Morale</b> multiplies attack (max 150%). It rises slowly in peacetime and drops from defeats, famine, or nuclear strikes.<br>
+• <b>Morale</b> multiplies attack (max 150%). It rises slowly in peacetime and drops from defeats, famine, or nuclear strikes. Check your current morale and Atk/Def totals on the RANK screen.<br>
 • You can run at most <b>${CONFIG.maxOpsPerTarget} hostile ops</b> on the same nation per turn (attacks + spy ops combined) — after that they are on HIGH ALERT until next turn.
 </div>
 <div class="sec">ECONOMY &amp; GROWTH</div>
 <div class="muted">
-• <b>Gold</b> = pop × 0.5/turn + banks × 60/turn × factory multiplier.<br>
 • <b>Factory industry</b> multiplies ALL building output up to 2× — build factories early and stack them.<br>
-• <b>COLLECT</b> (Space) grabs part of your turn's income instantly (first use: 100%, second: 75%, third: 50%, fourth: 25%). Diminishing returns reset each turn — use it when tight on gold but don't spam it.<br>
-• <b>Famine</b> (food &lt; 0) kills 5% of your population and collapses morale every turn — build Farms first.<br>
-• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — let debt exceed 2× your gold income for 3 turns straight and the IMF seizes 30% of your gold. Repay before it snowballs.<br>
-• EXPLORE claims new land (you need free acres to build) for a gold cost that rises with your land size. Yield falls as your nation grows.
+• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — let debt exceed 2× your gold income for 3 turns straight and the IMF seizes 30% of your gold. Repay before it snowballs.
 </div>
 <div class="sec">ESPIONAGE &amp; INTEL</div>
 <div class="muted">
@@ -98,12 +140,16 @@ function renderKeys(){
 <div class="sec">⌨ KEYBOARD SHORTCUTS</div>
 <div style="margin-top:10px">
 ${[
-  ['⏎ Enter',   'End your turn'],
-  ['␣ Space',   'Collect half your income (1 action)'],
+  ['↑ ↓ ← →',   'Move the selection bar over the current screen\'s options'],
+  ['⏎ Enter',   'Activate the selected option — or end your turn if nothing is selected'],
+  ['␣ Space',   'Collect part of your income (1 action)'],
   ['X',         'Explore new land (1 action)'],
   ['1 – 7',     'Switch tabs: BUILD / TRAIN / MARKET / ATTACK / SPY / TECH / DIPLO'],
+  ['L',         'Event log'],
+  ['R',         'World ranking + your forces'],
+  ['M',         'Open the game menu (save/load/restart/resign)'],
   ['?',         'Open How to Play'],
-  ['Esc',       'Close this panel / overlays'],
+  ['Esc',       'Back to tabs / close this panel'],
 ].map(([k,d])=>`<div class="kv" style="padding:5px 0;border-bottom:1px dashed #2c240e">
   <span class="c" style="min-width:130px;display:inline-block"><b>${k}</b></span>
   <span class="muted">${d}</span>
@@ -163,7 +209,6 @@ function renderFactionOverlay(show){
   if(!show) return;
   $('overOverlay').classList.add('hidden');
 
-  const curTheme=localStorage.getItem('eixo-theme')||'amber';
   const curDiff=UI.difficulty||'medium';
   const DC=CONFIG.difficulty[curDiff];
 
@@ -171,12 +216,6 @@ function renderFactionOverlay(show){
     `<button class="btn blink diff-btn${curDiff===k?' on':''}" data-a="setDifficulty" data-p="${k}"
       title="${d.blurb}">${d.label}</button>`).join('');
 
-  const themeBtns=[
-    ['amber','🟠 AMBER','Classic amber phosphor terminal — the original CRT look.'],
-    ['nasa','🚀 SPACE','NASA Mission Control — deep-space starfield with drifting stars.'],
-    ['vscode','💚 NEON','VSCode-inspired dark theme — cool neon syntax-color palette.'],
-  ].map(([k,l,tip])=>
-    `<button class="tpick blink${curTheme===k?' on':''}" data-a="setTheme" data-p="${k}" title="${tip}">${l}</button>`).join('');
   const bcOn=UI.broadcast!==false;
   const broadcastBtns=
     `<button class="tpick${bcOn?' on':''}" data-a="setBroadcast" data-p="on" title="Show a full-screen highlight reel of rival actions at the end of each turn — attacks, nukes, betrayals, alliances.">📺 BROADCAST ON</button>`+
@@ -199,11 +238,6 @@ function renderFactionOverlay(show){
   <div class="boot-label">// DIFFICULTY</div>
   <div class="boot-row">${diffBtns}</div>
   <div class="boot-blurb">${DC.blurb}</div>
-</div>
-
-<div class="boot-section">
-  <div class="boot-label">// BACKGROUND</div>
-  <div class="boot-row">${themeBtns}</div>
 </div>
 
 <div class="boot-section">
@@ -311,12 +345,34 @@ ${rows}
   o.classList.remove('hidden');
 }
 
-/* ---------- boot flavor: staggered teletype lines at game start ---------- */
-function bootSequence(){
-  const myG=G;
-  CONFIG.bootLines.forEach((line,i)=>{
-    setTimeout(()=>{ if(G===myG&&!G.over){ log('sys',line); renderLog(); } }, 250+i*420);
-  });
+/* ---------- boot intro: fake BIOS/DOS startup, skippable by any key/click ---------- */
+function playBootIntro(cb){
+  const el=$('bootOverlay');
+  if(!el){ cb(); return; }
+  const lines=['RAM CHECK ... 640K OK',...CONFIG.bootLines,'Starting MS-DOS...','C:\\>EIXO.EXE'];
+  el.innerHTML='';
+  el.classList.remove('hidden');
+  let i=0, done=false;
+  function finish(){
+    if(done) return;
+    done=true;
+    document.removeEventListener('keydown',onKey,true);
+    el.removeEventListener('click',finish);
+    el.classList.add('hidden');
+    el.innerHTML='';
+    cb();
+  }
+  function onKey(e){ e.preventDefault(); e.stopPropagation(); finish(); }
+  document.addEventListener('keydown',onKey,true);
+  el.addEventListener('click',finish);
+  function step(){
+    if(done) return;
+    if(i>=lines.length){ setTimeout(finish,500); return; }
+    el.innerHTML+=esc(lines[i])+'\n';
+    i++;
+    setTimeout(step,320);
+  }
+  step();
 }
 
 /* =====================================================================
@@ -327,6 +383,12 @@ document.body.addEventListener('click',e=>{
   if(!el||el.disabled) return;
   const fn=H[el.dataset.a];
   if(fn) fn(el.dataset.p,el.dataset.q);
+  // a clicked button keeps real DOM focus afterward — left alone, the next
+  // Enter keypress would see tag==='BUTTON' and the global handler below
+  // would skip knActivate() entirely, silently breaking keyboard nav for
+  // the rest of the session. Blur it so keynav's .sel stays the only thing
+  // Enter cares about.
+  el.blur();
 });
 
 /* Konami code: ↑↑↓↓←→←→BA → +9999 gold */
@@ -342,14 +404,20 @@ document.addEventListener('keydown',e=>{
   }
 
   if(e.key==='Escape'){
-    ['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay','statsOverlay','broadcastOverlay','lobbyOverlay'].forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
+    const overlayIds=['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay','statsOverlay','broadcastOverlay','lobbyOverlay'];
+    const anyOpen=overlayIds.some(id=>{ const el=$(id); return el&&!el.classList.contains('hidden'); });
+    overlayIds.forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
+    if(!anyOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
     return;
   }
 
-  if(e.key==='Enter'&&G&&G.started&&!G.over&&!e.repeat){
+  if(e.key==='Enter'&&!e.repeat){
     const tag=(e.target&&e.target.tagName)||'';
     const reelOpen=!$('broadcastOverlay').classList.contains('hidden');
-    if(tag!=='BUTTON'&&tag!=='INPUT'&&!reelOpen) endTurn();
+    if(tag!=='BUTTON'&&tag!=='INPUT'&&!reelOpen){
+      const activated=typeof knActivate==='function'&&knActivate();
+      if(!activated&&G&&G.started&&!G.over) endTurn();
+    }
   }
 
   if(!G||!G.started||G.over||e.repeat) return;
@@ -363,6 +431,12 @@ document.addEventListener('keydown',e=>{
     H.explore();
   } else if(e.key==='?'){
     renderHelp();
+  } else if(e.key.toLowerCase()==='m'){
+    renderMenu();
+  } else if(e.key.toLowerCase()==='l'){
+    H.view('log');
+  } else if(e.key.toLowerCase()==='r'){
+    H.view('rank');
   } else if(e.key>='1'&&e.key<='7'){
     const tabList=['build','train','market','attack','spy','tech','diplo'];
     const idx=parseInt(e.key,10)-1;
@@ -370,12 +444,23 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-function applyTheme(t){
-  document.body.className=document.body.className.replace(/\btheme-\S+/g,'').trim();
-  if(t&&t!=='amber') document.body.classList.add('theme-'+t);
-  localStorage.setItem('eixo-theme',t||'amber');
+/* ---------- continue-saved-game prompt — yellow-on-blue, like a DOS command prompt ---------- */
+function offerContinue(){
+  if(!localStorage.getItem('eixo-save')){ render(); return; }
+  const el=$('bootOverlay');
+  el.classList.remove('hidden');
+  el.classList.add('prompt');
+  el.innerHTML='Continue saved game? [Y/N]<span class="cursor"></span>';
+  function onKey(e){
+    const k=e.key.toLowerCase();
+    if(k!=='y'&&k!=='n') return;
+    e.preventDefault(); e.stopPropagation();
+    document.removeEventListener('keydown',onKey,true);
+    el.classList.add('hidden'); el.classList.remove('prompt'); el.innerHTML='';
+    if(k==='y') H.loadGame(); else render();
+  }
+  document.addEventListener('keydown',onKey,true);
 }
 
-applyTheme(localStorage.getItem('eixo-theme')||'amber');
 UI.broadcast = localStorage.getItem('eixo-broadcast')!=='off';  // default ON
-render();   // first paint → faction select
+playBootIntro(offerContinue);   // BIOS/DOS boot intro → continue prompt (if a save exists) → faction select

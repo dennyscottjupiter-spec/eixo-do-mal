@@ -5,36 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EIXO DO MAL — World Domination Terminal</title>
 <link rel="stylesheet" href="./css/styles.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem('eixo-theme') || 'terminal';</script>
 </head>
 <body>
-<div id="crt" aria-hidden="true"></div>
+<div id="screen">
 <header id="topbar">
   <div id="defcon">
-  <button class="btn" data-a="menu" title="Open game menu: save, load, restart, resign, help">☰ MENU</button>
+  <button class="btn" data-a="menu" title="Open game menu: save, load, restart, resign, help">MENU</button>
   <span id="defcon-inner"></span>
-  <button class="btn cy" data-a="help" title="How to play — quick rules and tips">❔ HELP</button>
-  <button class="btn cy" data-a="keys" title="Keyboard shortcuts reference">⌨ KEYS</button>
-  <button class="btn" data-a="cycleTheme" title="Cycle background theme: AMBER → SPACE → NEON. Works any time, in or out of a game.">🎨</button>
+  <button class="btn cy" data-a="help" title="How to play — quick rules and tips">HELP</button>
+  <button class="btn cy" data-a="keys" title="Keyboard shortcuts reference">KEYS</button>
 </div>
   <div id="hud"></div>
 </header>
-<main id="app">
-  <section class="panel" id="centerPanel">
-    <div id="cmdbar"></div>
-    <nav id="tabs" aria-label="Actions"></nav>
-    <div id="tabContent"></div>
-    <h2 class="logTitle" title="A real-time feed of everything happening in the game — your actions, rival moves, wars, spy ops, diplomacy, economy alerts, and nuclear events. Most recent event is always at the top. Color key: green=economy, red=war, cyan=spy, purple=diplomacy, gold=nuclear, grey=system.">EVENT LOG</h2>
-    <div class="tv-frame">
-      <div id="log" class="tv-screen" aria-live="polite"></div>
-    </div>
-  </section>
-  <section class="panel" id="rightPanel">
-    <h2 title="All nations ranked by NETWORTH — your total power score (wealth + people + army + land + buildings + tech − debt). This is the winning scoreboard: ranked #1 AND controlling 4 of 6 nations (with at least 1 vassal) is the Domination victory condition. Watch who is rising — they are your biggest threat.">WORLD RANKING</h2>
+<div id="cmdbar"></div>
+<nav id="tabs" aria-label="Actions"></nav>
+<main id="viewport">
+  <div id="tabContent" class="dview"></div>
+  <div id="log" class="dview hidden" aria-live="polite"></div>
+  <section id="rankView" class="dview hidden">
     <div id="rank"></div>
-    <div class="panel-sub" title="Your nation's live military and infrastructure snapshot — updates every action. Check ARMED FORCES before attacking to know your attack/defense power, and STRUCTURES to plan your next build.">NATION DETAIL</div>
     <div id="detail"></div>
   </section>
 </main>
+<div id="hintbar"></div>
 <div id="factionOverlay" class="overlay"></div>
 <div id="overOverlay" class="overlay hidden"></div>
 <div id="menuOverlay" class="overlay hidden"></div>
@@ -46,6 +40,52 @@
 <div id="lobbyOverlay" class="overlay hidden"></div>
 <div id="blastOverlay" class="hidden"></div>
 <div id="attackOverlay" class="hidden"></div>
+<div id="bootOverlay" class="hidden"></div>
+</div>
+<button id="themeBtn" class="theme-fab" title="Change color theme" aria-haspopup="true">☀️</button>
+<div id="themeMenu" class="theme-menu hidden" role="menu">
+  <button class="theme-opt" data-theme="blue" role="menuitem">🔵 DOS Blue</button>
+  <button class="theme-opt" data-theme="vsc" role="menuitem">🟦 VS Code Dark</button>
+  <button class="theme-opt" data-theme="sepia" role="menuitem">🟤 Sepia</button>
+  <button class="theme-opt" data-theme="terminal" role="menuitem">🟢 Modern Terminal</button>
+</div>
+<script>
+/* Letterbox/scale the 400px-tall native canvas to fit the window — RetroArch-style.
+   Width (80-100 cols / 640-800px) tracks the window's aspect ratio so widescreen
+   monitors fill more horizontally instead of showing large side letterbox bars;
+   height stays pinned to exactly 25 rows (400px) either way. */
+(function(){
+  var el=document.getElementById('screen');
+  function fit(){
+    var vw=window.innerWidth, vh=window.innerHeight;
+    var cols=Math.max(80, Math.min(100, Math.round((vw/vh)*400/8)));
+    var w=cols*8;
+    el.style.width=w+'px';
+    el.style.transform='scale('+Math.min(vw/w, vh/400)+')';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+/* Theme picker — independent of the game's H/data-a action system; works pre-game too. */
+(function(){
+  var btn=document.getElementById('themeBtn'), menu=document.getElementById('themeMenu');
+  function refresh(){
+    var cur=document.documentElement.dataset.theme;
+    Array.prototype.forEach.call(menu.children, function(b){
+      b.classList.toggle('on', b.dataset.theme===cur);
+    });
+  }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); menu.classList.toggle('hidden'); });
+  menu.addEventListener('click', function(e){
+    var b=e.target.closest('[data-theme]'); if(!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    localStorage.setItem('eixo-theme', b.dataset.theme);
+    refresh(); menu.classList.add('hidden');
+  });
+  document.addEventListener('click', function(){ menu.classList.add('hidden'); });
+  refresh();
+})();
+</script>
 <!-- Firebase Realtime Database (official Google CDN) -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -55,6 +95,7 @@
 <script src="./js/combat.js"></script>
 <script src="./js/ai.js"></script>
 <script src="./js/actions.js"></script>
+<script src="./js/keynav.js"></script>
 <script src="./js/render.js"></script>
 <script src="./js/tabs.js"></script>
 <script src="./js/screens.js"></script>

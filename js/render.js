@@ -110,12 +110,35 @@ function playBroadcast(lines, done){
 }
 
 function render(){
-  if(!G || !G.started){ document.body.classList.remove('ingame'); renderFactionOverlay(true); if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'}); return; }
-  document.body.classList.add('ingame');
+  const screenEl=$('screen');
+  if(!G || !G.started){
+    if(screenEl) screenEl.classList.remove('ingame');
+    renderFactionOverlay(true);
+    if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+    if(typeof knSync==='function') knSync();
+    return;
+  }
+  if(screenEl) screenEl.classList.add('ingame');
   renderFactionOverlay(false);
   renderDefcon(); renderHud(); renderDetail(); renderCmd(); renderTabs(); renderTabContent();
-  renderLog(); renderRank(); renderOver();
+  renderLog(); renderRank(); renderOver(); renderView(); renderHintbar();
   if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+  if(typeof knSync==='function') knSync();
+}
+
+/* renderView — shows exactly one of {tabContent, log, rankView} at a time (modal, no side panels) */
+function renderView(){
+  const views={tabs:'tabContent', log:'log', rank:'rankView'};
+  for(const k in views){ const el=$(views[k]); if(el) el.classList.toggle('hidden', UI.view!==k); }
+}
+
+/* renderHintbar — bottom yellow-on-blue key-hint row, contextual to the active view */
+function renderHintbar(){
+  const el=$('hintbar');
+  if(!el) return;
+  const nav='1-7 TABS  L LOG  R RANK  M MENU';
+  const act='SPC COLLECT  X EXPLORE  ENTER END TURN';
+  el.innerHTML=`<b>${nav}</b> · ${act} · ESC BACK`;
 }
 
 function renderDefcon(){
@@ -132,7 +155,7 @@ function renderHud(){
   const n=P(), inc=incomes(n), up=upkeep(n);
   const chip=(icon,val,delta,tip)=>{
     const cls=delta>=0?'g':'r', sign=delta>=0?'+':'';
-    return `<span class="hchip" title="${tip}">${icon} <span class="hval">${fmt(val)}</span><span class="hdelta ${cls}">${sign}${fmt(delta)}</span></span>`;
+    return `<span class="hchip" title="${tip}">${icon} <span class="hval">${fmtShort(val)}</span><span class="hdelta ${cls}">${sign}${fmtShort(delta)}</span></span>`;
   };
   let h='';
   h+=chip('💰',n.res.gold,Math.round(inc.gold),'Gold — your main currency. Spend on buildings, troops, tech and market. The +number is next turn\'s income.');
@@ -144,15 +167,9 @@ function renderHud(){
   h+=`<span class="hud-sep">|</span>`;
   h+=chip('⚙️',n.res.industry,Math.round(inc.ind),'Industry — multiplies all building output (up to 2×). More factories = faster gold, oil, food, and research. +number gained per turn.');
   h+=`<span class="hud-sep">|</span>`;
-  h+=`<span class="hchip" title="Population — sets your base gold income (pop × 0.5 per turn). Rises 2%/turn when fed; shown as current / capacity.">👥 <span class="hval">${fmt(n.res.pop)}</span><span class="hdelta dim">/${fmt(popCap(n))}</span></span>`;
+  h+=`<span class="hchip" title="Population — sets your base gold income (pop × 0.5 per turn). Rises 2%/turn when fed; shown as current / capacity.">👥 <span class="hval">${fmtShort(n.res.pop)}</span><span class="hdelta dim">/${fmtShort(popCap(n))}</span></span>`;
   h+=`<span class="hud-sep">|</span>`;
-  h+=`<span class="hchip" title="Free land — acres available to build on. Each building costs 1 acre. Use EXPLORE to claim more land.">🗺 <span class="hval">${fmt(freeLand(n))}</span><span class="hdelta dim"> free ac.</span></span>`;
-  h+=`<span class="hud-sep">|</span>`;
-  h+=`<span class="hchip dim" title="Attack power — combined offensive strength: infantry + tanks×4 + jets×6, scaled by morale and tech bonuses.">⚔ <span class="hval">${fmt(atkPower(n,n.army))}</span></span>`;
-  h+=`<span class="hud-sep">·</span>`;
-  h+=`<span class="hchip dim" title="Defense power — your ability to repel invasions. Boosted by turrets, bunkers, and your defensive tech bonus.">🛡 <span class="hval">${fmt(defPower(n))}</span></span>`;
-  h+=`<span class="hud-sep">|</span>`;
-  h+=`<span class="hchip" title="Morale — multiplies attack power (max 150). Rises slowly in peacetime; drops from defeats, famine, or nuclear strikes."><span class="dim">morale </span><span class="bar dim">[${asciiBar(n.morale,150,8)}]</span> <span class="hval">${n.morale}</span></span>`;
+  h+=`<span class="hchip" title="Free land — acres available to build on. Each building costs 1 acre. Use EXPLORE to claim more land.">🗺 <span class="hval">${fmtShort(freeLand(n))}</span><span class="hdelta dim"> free ac.</span></span>`;
   $('hud').innerHTML=h;
 }
 
@@ -171,6 +188,7 @@ function renderDetail(){
   h+=`<div class="kv" title="Nuclear warhead. Assembled after completing the Manhattan-Do-Mal Project path. Deploy via ATTACK tab while ranked #1 to win the game instantly."><span>☢️ Warheads</span><span>${fmt(n.army.warhead)}</span></div>`;
   h+=`<div class="kv dim" title="Current / maximum troop count. Barracks raise the cap by 100 each. When full you cannot train more infantry, tanks, or jets — build more Barracks first."><span>Capacity</span><span>${fmt(troopCnt(n))}/${fmt(troopCap(n))}</span></div>`;
   h+=`<div class="kv dim" title="Your attack power (infantry + tanks×4 + jets×6, scaled by morale/oil/tech) vs your defense power (same units + turrets×4 + bunker bonus, scaled by faction). Higher attack wins assaults; higher defense repels them."><span>Atk / Def</span><span>${fmt(atkPower(n,n.army))} / ${fmt(defPower(n))}</span></div>`;
+  h+=`<div class="kv dim" title="Morale — multiplies your attack power (max 150%). Rises slowly in peacetime; drops sharply from lost battles, famine, or nuclear strikes."><span>Morale</span><span class="bar">[${asciiBar(n.morale,150,10)}] ${n.morale}</span></div>`;
   h+=`<div id="sec-structures" class="sec" title="Your built infrastructure. Each building costs 1 acre of land and produces resources every turn. The Industry × multiplier (from factories) scales ALL building output up to 2×. More factories = every bank, farm, and oil field earns double.">STRUCTURES</div>`;
   for(const k in n.b) h+=`<div class="kv" title="${CONFIG.buildings[k].n}: ${CONFIG.buildings[k].d}. You have ${n.b[k]}."><span>${CONFIG.buildings[k].i} ${CONFIG.buildings[k].n}</span><span>${n.b[k]}</span></div>`;
   h+=`<div class="kv dim" title="Industry multiplier: all building income (gold, oil, food) is multiplied by this factor each turn. Starts at 1.0× with no factories; caps at 2.0× with 300+ industry. Build factories early — they compound everything." style="margin-top:4px"><span>Industry ×</span><span>${industryMult(n).toFixed(2)}</span></div>`;
@@ -192,22 +210,25 @@ function renderCmd(){
   const RATES=[1.0,0.75,0.5,0.25,0.1];
   const rate=Math.round(RATES[Math.min(ct,RATES.length-1)]*100);
   $('cmdbar').innerHTML=
-    `<span>ACTIONS <span class="bar">[${asciiBar(G.actions,CONFIG.actionsPerTurn,10)}]</span> <b>${G.actions}/${CONFIG.actionsPerTurn}</b></span>`+
-    `<button class="btn gr" data-a="collect" title="Collect a portion of your turn's income right now — gold, oil, food. Rate: 100%→75%→50%→25% each use this turn. Costs 1 action. Shortcut: Space." ${G.actions<1?'disabled':''}><span class="kbd">␣</span>💰 COLLECT ▸1 <span class="dim">(${rate}%)</span></button>`+
-    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action + gold (scales with your land size). Shortcut: X." ${(G.actions<1||P().res.gold<50+P().land*2)?'disabled':''}><span class="kbd">X</span>🗺️ EXPLORE ▸1 <span class="dim">(${fmt(50+P().land*2)}💰)</span></button>`+
-    `<button class="btn warn" data-a="endTurn" title="End your turn. All rivals act, then you get 10 fresh actions. Shortcut: Enter."><span class="kbd">⏎</span> END TURN</button>`;
+    `<span>ACT <span class="bar">[${asciiBar(G.actions,CONFIG.actionsPerTurn,10)}]</span> <b>${G.actions}/${CONFIG.actionsPerTurn}</b></span>`+
+    `<button class="btn gr" data-a="collect" title="Collect a portion of your turn's income right now — gold, oil, food. Rate: 100%→75%→50%→25% each use this turn (currently ${rate}%). Costs 1 action. Shortcut: Space." ${G.actions<1?'disabled':''}><span class="kbd">␣</span>COLLECT</button>`+
+    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action + ${fmt(50+P().land*2)} gold (scales with your land size). Shortcut: X." ${(G.actions<1||P().res.gold<50+P().land*2)?'disabled':''}><span class="kbd">X</span>EXPLORE</button>`+
+    `<button class="btn warn" data-a="endTurn" title="End your turn. All rivals act, then you get 10 fresh actions. Shortcut: Enter."><span class="kbd">⏎</span>END TURN</button>`;
 }
 
 function renderTabs(){
-  const tabs=[['build','🏗 BUILD','Construct buildings that produce resources or troops'],
-              ['train','🎖 TRAIN','Recruit soldiers, tanks, jets, spies, turrets or missiles'],
-              ['market','🏷 MARKET','Buy or sell oil and food on the black market'],
-              ['attack','⚔️ ATTACK','Launch a ground assault, fire a missile, or drop a nuke'],
-              ['spy','🕶️ SPY','Send agents to steal gold, sabotage buildings, or gather intel'],
-              ['tech','🔬 TECH','Research technologies that boost production, combat, or unlock nukes'],
-              ['diplo','🤝 DIPLO','Propose alliances, declare war, or vassalize weaker nations']];
-  $('tabs').innerHTML=tabs.map(([k,l,tip],i)=>
-    `<button class="tab${UI.tab===k?' on':''}" data-a="tab" data-p="${k}" title="${tip} (shortcut: key ${i+1})"><span class="kbd">${i+1}</span>${l}</button>`).join('');
+  const tabs=[['build','🏗BUILD','Construct buildings that produce resources or troops'],
+              ['train','🎖TRAIN','Recruit soldiers, tanks, jets, spies, turrets or missiles'],
+              ['market','🏷MKT','Buy or sell oil and food on the black market'],
+              ['attack','⚔️ATK','Launch a ground assault, fire a missile, or drop a nuke'],
+              ['spy','🕶️SPY','Send agents to steal gold, sabotage buildings, or gather intel'],
+              ['tech','🔬TECH','Research technologies that boost production, combat, or unlock nukes'],
+              ['diplo','🤝DIPLO','Propose alliances, declare war, or vassalize weaker nations']];
+  let h=tabs.map(([k,l,tip],i)=>
+    `<button class="tab${UI.view==='tabs'&&UI.tab===k?' on':''}" data-a="tab" data-p="${k}" title="${tip} (shortcut: key ${i+1})"><span class="kbd">${i+1}</span>${l}</button>`).join('');
+  h+=`<button class="tab${UI.view==='log'?' on':''}" data-a="view" data-p="log" title="Event log — everything that happened this game (shortcut: L)"><span class="kbd">L</span>LOG</button>`;
+  h+=`<button class="tab${UI.view==='rank'?' on':''}" data-a="view" data-p="rank" title="World ranking + your armed forces and structures (shortcut: R)"><span class="kbd">R</span>RANK</button>`;
+  $('tabs').innerHTML=h;
 }
 
 function renderLog(){

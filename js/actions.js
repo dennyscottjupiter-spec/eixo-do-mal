@@ -190,10 +190,21 @@ function endTurnResolve(){
   return pickHeadlines(G.turnEvents);
 }
 
+/* serializeSave/silentSave — shared by the manual SAVE GAME button and the
+   automatic end-of-turn autosave (which swallows storage errors — manual
+   save still surfaces them via alert()). */
+function serializeSave(){
+  return JSON.stringify({G,UIdiff:UI.difficulty,UItab:UI.tab,UIatk:UI.attackTarget});
+}
+function silentSave(){
+  if(!G||!G.started||G.over) return;
+  try{ localStorage.setItem('eixo-save',serializeSave()); }catch(e){}
+}
+
 function endTurn(){
   if(G.over) return;
   const highlights=endTurnResolve();
-  const finish=()=>{ checkAll(); render(); };
+  const finish=()=>{ checkAll(); silentSave(); render(); };
   if(UI.broadcast!==false && highlights.length>0)
     playBroadcast(highlights, finish);
   else
@@ -202,33 +213,18 @@ function endTurn(){
 
 Object.assign(H, {
   /* ---- meta ---- */
-  tab:(p)=>{
-    UI.tab=p; UI.attackTarget=null; render();
-    const secMap={attack:'sec-forces',train:'sec-forces',spy:'sec-forces',build:'sec-structures',diplo:'rank'};
-    if(secMap[p]){
-      const el=document.getElementById(secMap[p]);
-      if(el){
-        el.scrollIntoView({block: p==='build'?'start':'nearest', behavior:'smooth'});
-        el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-        setTimeout(()=>el.classList.remove('flash'),700);
-      }
-    }
-  },
-  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; render(); },
+  tab:(p)=>{ UI.tab=p; UI.attackTarget=null; UI.view='tabs'; knReset(); render(); },
+  view:(p)=>{ UI.view=p; knReset(); render(); },
+  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; UI.view='tabs'; knReset(); render(); },
   setDifficulty:(p)=>{ UI.difficulty=p; render(); },
   pickFaction:(p)=>initGame(p),
-  back:()=>{ UI.attackTarget=null; render(); },
+  back:()=>{ UI.attackTarget=null; knReset(); render(); },
   menu:()=>renderMenu(),
   help:()=>renderHelp(),
   keys:()=>renderKeys(),
   helpFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderHelp(); },
   firstMoves:()=>renderFirstMoves(),
   firstMovesFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderFirstMoves(); },
-  setTheme:(p)=>{ applyTheme(p); render(); },
-  cycleTheme:()=>{
-    const T=['amber','nasa','vscode'], cur=localStorage.getItem('eixo-theme')||'amber';
-    applyTheme(T[(T.indexOf(cur)+1)%T.length]); render();
-  },
   setBroadcast:(p)=>{
     UI.broadcast=(p==='on');
     localStorage.setItem('eixo-broadcast',UI.broadcast?'on':'off');
@@ -247,8 +243,8 @@ Object.assign(H, {
   saveGame:()=>{
     if(!G||!G.started||G.over) return;
     try{
-      localStorage.setItem('eixo-save',JSON.stringify({G,UIdiff:UI.difficulty,UItab:UI.tab,UIatk:UI.attackTarget}));
-      if(G&&G.started) log('sys','💾 Game saved to browser storage.');
+      localStorage.setItem('eixo-save',serializeSave());
+      log('sys','💾 Game saved to browser storage.');
       $('menuOverlay').classList.add('hidden'); render();
     } catch(e){ alert('Save failed: '+e.message); }
   },
@@ -293,7 +289,7 @@ Object.assign(H, {
   },
 
   /* ---- war ---- */
-  target:(p)=>{ UI.attackTarget=p; render(); },
+  target:(p)=>{ UI.attackTarget=p; knReset(); render(); },
   attack:(p,q)=>{
     const t=byId(UI.attackTarget); if(!t||!t.alive) return;
     const mode=q||'ground';
