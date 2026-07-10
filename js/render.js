@@ -115,6 +115,7 @@ function render(){
     if(screenEl) screenEl.classList.remove('ingame');
     renderFactionOverlay(true);
     if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+    if(typeof knSync==='function') knSync();
     return;
   }
   if(screenEl) screenEl.classList.add('ingame');
@@ -122,6 +123,7 @@ function render(){
   renderDefcon(); renderHud(); renderDetail(); renderCmd(); renderTabs(); renderTabContent();
   renderLog(); renderRank(); renderOver(); renderView(); renderHintbar();
   if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+  if(typeof knSync==='function') knSync();
 }
 
 /* renderView — shows exactly one of {tabContent, log, rankView} at a time (modal, no side panels) */

@@ -98,12 +98,15 @@ function renderKeys(){
 <div class="sec">⌨ KEYBOARD SHORTCUTS</div>
 <div style="margin-top:10px">
 ${[
-  ['⏎ Enter',   'End your turn'],
-  ['␣ Space',   'Collect half your income (1 action)'],
+  ['↑ ↓ ← →',   'Move the selection bar over the current screen\'s options'],
+  ['⏎ Enter',   'Activate the selected option — or end your turn if nothing is selected'],
+  ['␣ Space',   'Collect part of your income (1 action)'],
   ['X',         'Explore new land (1 action)'],
   ['1 – 7',     'Switch tabs: BUILD / TRAIN / MARKET / ATTACK / SPY / TECH / DIPLO'],
+  ['L',         'Event log'],
+  ['R',         'World ranking + your forces'],
   ['?',         'Open How to Play'],
-  ['Esc',       'Close this panel / overlays'],
+  ['Esc',       'Back to tabs / close this panel'],
 ].map(([k,d])=>`<div class="kv" style="padding:5px 0;border-bottom:1px dashed #2c240e">
   <span class="c" style="min-width:130px;display:inline-block"><b>${k}</b></span>
   <span class="muted">${d}</span>
@@ -359,10 +362,13 @@ document.addEventListener('keydown',e=>{
     return;
   }
 
-  if(e.key==='Enter'&&G&&G.started&&!G.over&&!e.repeat){
+  if(e.key==='Enter'&&!e.repeat){
     const tag=(e.target&&e.target.tagName)||'';
     const reelOpen=!$('broadcastOverlay').classList.contains('hidden');
-    if(tag!=='BUTTON'&&tag!=='INPUT'&&!reelOpen) endTurn();
+    if(tag!=='BUTTON'&&tag!=='INPUT'&&!reelOpen){
+      const activated=typeof knActivate==='function'&&knActivate();
+      if(!activated&&G&&G.started&&!G.over) endTurn();
+    }
   }
 
   if(!G||!G.started||G.over||e.repeat) return;

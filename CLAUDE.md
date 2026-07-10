@@ -14,7 +14,7 @@ tests/tests.html    — 26-case browser smoke suite (+ ci-run-tests.mjs, CI-only
 .github/workflows/tests.yml — CI: node --check on js/*.js + headless test run on push/PR
 ```
 
-- Scripts load in order `config → economy → combat → ai → actions → render → tabs → screens → multiplayer`, sharing ONE global scope — no `import/export`, no bundler. `H` is `const H={}` in config.js, accreted via `Object.assign(H,{...})` in economy.js and actions.js. The bootstrap call at the end of screens.js must stay last among UI scripts (multiplayer.js loads after purely for its override hooks).
+- Scripts load in order `config → economy → combat → ai → actions → keynav → render → tabs → screens → multiplayer`, sharing ONE global scope — no `import/export`, no bundler. `H` is `const H={}` in config.js, accreted via `Object.assign(H,{...})` in economy.js and actions.js. The bootstrap call at the end of screens.js must stay last among UI scripts (multiplayer.js loads after purely for its override hooks).
 - **Never use a leading-slash absolute path** — it breaks only on the GitHub Pages subpath (`/eixo-do-mal/`). CSS `url()` uses `../img/…` (stylesheet-relative); JS-set `backgroundImage` uses `img/…` (document-relative). Don't mix them up.
 
 ## Commands
