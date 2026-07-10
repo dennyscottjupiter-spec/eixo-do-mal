@@ -33,14 +33,60 @@ function renderHelp(){
 <div class="sec">HOW TO PLAY — EIXO DO MAL</div>
 <div class="sec">GOAL</div>
 <div class="muted">Dominate the world — either by bending 4 of the 6 nations to your will, or by detonating a nuclear warhead while ranked #1. Six rogue states, one throne.</div>
-<div class="sec">EACH TURN</div>
-<div class="muted">You get <b>10 actions</b>. Spend them on the 7 tabs. Most cost 1 action; ground assaults cost 2. Press <b>Enter</b> (or END TURN) when done. Then all rivals act simultaneously.</div>
+<div class="sec">SETUP</div>
+<div class="muted">You pick 1 of 12 factions; the game seats 5 random rivals against you, each running a different AI personality (aggressive, defensive, economic, espionage, or balanced) — they build, attack, and strike deals differently, so no two games play the same. Every faction has its own passive bonus (extra gold/oil/pop growth, cheaper spies or training, stronger attack/defense) — hover each flag on the faction-select screen for details. You start with 1,500 gold, 120 oil, 600 food, 60 industry, 1,000 population and 25 acres of land. Difficulty (chosen at game start) scales how strong and how fast rivals attack; EASY also gives you a starting bonus.</div>
+<div class="sec">EACH TURN &amp; ACTION COSTS</div>
+<div class="muted">
+You get <b>10 actions</b> per turn. Press <b>Enter</b> (or END TURN) when done — then all rivals act.<br>
+• <b>1 action</b>: BUILD, TRAIN, research, MARKET buy/sell, IMF loan/repay, COLLECT, EXPLORE, a DIPLO proposal, a single SPY mission.<br>
+• <b>2 actions</b>: any ATTACK — ground, air, or marine.<br>
+• Max <b>${CONFIG.maxOpsPerTarget} hostile ops</b> (attacks + spy missions combined) against the same nation per turn — after that they're on HIGH ALERT and immune to further hits from you until your next turn.
+</div>
+<div class="sec">RESOURCES (top bar)</div>
+<div class="muted">
+💰 <b>Gold</b> — your currency. Income = population×0.5 + banks×60/turn, scaled by your Industry multiplier and any faction/tech bonuses.<br>
+🛢️ <b>Oil</b> — fuels tanks and jets. If it hits zero, tanks and jets fight at 50% power until you produce or buy more.<br>
+🌾 <b>Food</b> — feeds your army and population. Goes negative → FAMINE: −5% population and a morale crash, every turn it stays negative. Build Farms early.<br>
+⚙️ <b>Industry</b> — produced only by Factories (+8/turn each). Multiplies ALL building output up to 2× at 300 industry — and is separately <i>spent</i> (not produced) when constructing most buildings, alongside gold.<br>
+👥 <b>Population</b> — grows 2%/turn while fed, capped at 2,000 + 400 per building. Drives your base gold income.<br>
+🗺 <b>Land (acres)</b> — every building costs 1 acre. EXPLORE claims more for 50 + 2×your-land gold — cost rises and yield falls as your nation grows.
+</div>
+<div class="sec">💰 COLLECT — HOW THE "TAX RATE" WORKS</div>
+<div class="muted" style="border:1px solid var(--amber-dim);padding:4px;margin-bottom:2px">
+Pressing COLLECT (Space) grabs a slice of your income <b>right now</b> instead of waiting for end of turn. The rate depends on how many times you've already pressed it <b>this same turn</b> — it is <i>not</i> tied to which turn number of the game you're on:<br>
+&nbsp;&nbsp;1st COLLECT this turn: <b>100%</b> &nbsp;·&nbsp; 2nd: <b>75%</b> &nbsp;·&nbsp; 3rd: <b>50%</b> &nbsp;·&nbsp; 4th: <b>25%</b> &nbsp;·&nbsp; 5th and beyond: <b>10%</b><br>
+The rate snaps back to 100% the instant your next turn begins. One COLLECT every turn is always full-rate free money — mashing it 4-5 times in the same turn is what triggers the "tax".
+</div>
+<div class="sec">BUILDINGS (BUILD tab)</div>
+<div class="muted">
+Every building costs gold <i>and</i> industry to construct, and permanently occupies 1 acre of land:<br>
+🛢️ <b>Oil Field</b> — ${CONFIG.buildings.oilField.g}g + ${CONFIG.buildings.oilField.ind} industry — ${CONFIG.buildings.oilField.d}<br>
+🌾 <b>Farm</b> — ${CONFIG.buildings.farm.g}g + ${CONFIG.buildings.farm.ind} industry — ${CONFIG.buildings.farm.d}<br>
+⚙️ <b>Factory</b> — ${CONFIG.buildings.factory.g}g + ${CONFIG.buildings.factory.ind} industry — ${CONFIG.buildings.factory.d} (the only industry producer)<br>
+💰 <b>Bank</b> — ${CONFIG.buildings.bank.g}g + ${CONFIG.buildings.bank.ind} industry — ${CONFIG.buildings.bank.d}<br>
+🛡️ <b>Barracks</b> — ${CONFIG.buildings.barracks.g}g + ${CONFIG.buildings.barracks.ind} industry — ${CONFIG.buildings.barracks.d}<br>
+🧱 <b>Bunker</b> — ${CONFIG.buildings.bunker.g}g + ${CONFIG.buildings.bunker.ind} industry — ${CONFIG.buildings.bunker.d}<br>
+🔬 <b>Research Lab</b> — ${CONFIG.buildings.lab.g}g + ${CONFIG.buildings.lab.ind} industry — ${CONFIG.buildings.lab.d}<br>
+☢️ <b>Nuclear Facility</b> — ${CONFIG.buildings.nuclearFacility.g}g + ${CONFIG.buildings.nuclearFacility.ind} industry — ${CONFIG.buildings.nuclearFacility.d} (requires the Nuclear Physics tech first)
+</div>
+<div class="sec">UNITS (TRAIN tab)</div>
+<div class="muted">
+Trained in batches; each batch also costs food:<br>
+🪖 <b>Infantry</b> — ${CONFIG.units.infantry.g}g, batch of ${CONFIG.units.infantry.batch} — atk ${CONFIG.units.infantry.atk} / def ${CONFIG.units.infantry.def}, no oil upkeep — always fights at full strength<br>
+🚙 <b>Tank</b> — ${CONFIG.units.tank.g}g, batch of ${CONFIG.units.tank.batch} — atk ${CONFIG.units.tank.atk} / def ${CONFIG.units.tank.def}, needs oil or fights at 50%<br>
+✈️ <b>Jet Fighter</b> — ${CONFIG.units.jet.g}g, batch of ${CONFIG.units.jet.batch} — atk ${CONFIG.units.jet.atk} / def ${CONFIG.units.jet.def}, oil-hungry — also intercepts incoming SCUDs<br>
+🕵️ <b>Spy</b> — ${CONFIG.units.spy.g}g, batch of ${CONFIG.units.spy.batch} — no combat stats, runs covert ops<br>
+🗼 <b>Turret</b> — ${CONFIG.units.turret.g}g, batch of ${CONFIG.units.turret.batch} — def ${CONFIG.units.turret.def} only, static (never lost in combat, no upkeep), capped at 1 per acre of land<br>
+⚓ <b>Marine</b> — ${CONFIG.units.marine.g}g, batch of ${CONFIG.units.marine.batch} — atk ${CONFIG.units.marine.atk} / def ${CONFIG.units.marine.def}, amphibious — bypasses half of the defender's turrets and bunker bonus<br>
+🚀 <b>SCUD Missile</b> — ${CONFIG.units.scud.g}g, one-use — destroys 2-3 enemy buildings from any range, may be shot down by defending jets<br>
+☢️ <b>Warhead</b> — not trained here; assembled after finishing the nuclear tech path (see WIN CONDITIONS)
+</div>
 <div class="sec">TABS AT A GLANCE</div>
 <div class="muted">
 🏗 <b>BUILD</b>   — construct buildings that earn resources every turn<br>
 🎖 <b>TRAIN</b>   — recruit infantry, tanks, jets, spies, turrets, missiles<br>
 🏷 <b>MARKET</b>  — buy/sell oil and food for gold; borrow from the IMF<br>
-⚔️ <b>ATTACK</b>  — ground assault, SCUD strike, or nuclear detonation<br>
+⚔️ <b>ATTACK</b>  — ground assault, air strike, marine assault, SCUD strike, or nuclear detonation<br>
 🕶️ <b>SPY</b>     — steal gold, destroy buildings, kill population, or gather intel<br>
 🔬 <b>TECH</b>    — research upgrades; tier 3-4 leads to the nuclear path<br>
 🤝 <b>DIPLO</b>   — alliances count toward Domination; vassals pay tribute
@@ -52,17 +98,13 @@ Three attack doctrines — all cost 2 actions:<br>
 • <b>✈️ AIR STRIKE</b> — jets bomb 2–4 enemy buildings. <i>No land seized</i>, but destroys infrastructure. Jets risk interception by the defender's jets — the more enemy jets, the higher your losses.<br>
 • <b>⚓ MARINE ASSAULT</b> — amphibious troops bypass half of the defender's turrets and bunker bonuses. Great for cracking fortress nations. Seizes land (10%) and loots gold (8%).<br>
 • <b>Oil shortage</b> cuts tank and jet attack power by 50% — always keep oil positive.<br>
-• <b>Morale</b> multiplies attack (max 150%). It rises slowly in peacetime and drops from defeats, famine, or nuclear strikes.<br>
+• <b>Morale</b> multiplies attack (max 150%). It rises slowly in peacetime and drops from defeats, famine, or nuclear strikes. Check your current morale and Atk/Def totals on the RANK screen.<br>
 • You can run at most <b>${CONFIG.maxOpsPerTarget} hostile ops</b> on the same nation per turn (attacks + spy ops combined) — after that they are on HIGH ALERT until next turn.
 </div>
 <div class="sec">ECONOMY &amp; GROWTH</div>
 <div class="muted">
-• <b>Gold</b> = pop × 0.5/turn + banks × 60/turn × factory multiplier.<br>
 • <b>Factory industry</b> multiplies ALL building output up to 2× — build factories early and stack them.<br>
-• <b>COLLECT</b> (Space) grabs part of your turn's income instantly (first use: 100%, second: 75%, third: 50%, fourth: 25%). Diminishing returns reset each turn — use it when tight on gold but don't spam it.<br>
-• <b>Famine</b> (food &lt; 0) kills 5% of your population and collapses morale every turn — build Farms first.<br>
-• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — let debt exceed 2× your gold income for 3 turns straight and the IMF seizes 30% of your gold. Repay before it snowballs.<br>
-• EXPLORE claims new land (you need free acres to build) for a gold cost that rises with your land size. Yield falls as your nation grows.
+• <b>IMF loans</b> (MARKET tab) give instant gold but accrue compound interest every turn. Rates drift 4-16%. Debt lowers your net-worth score — let debt exceed 2× your gold income for 3 turns straight and the IMF seizes 30% of your gold. Repay before it snowballs.
 </div>
 <div class="sec">ESPIONAGE &amp; INTEL</div>
 <div class="muted">
