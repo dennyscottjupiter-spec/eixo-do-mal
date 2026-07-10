@@ -163,7 +163,6 @@ function renderFactionOverlay(show){
   if(!show) return;
   $('overOverlay').classList.add('hidden');
 
-  const curTheme=localStorage.getItem('eixo-theme')||'amber';
   const curDiff=UI.difficulty||'medium';
   const DC=CONFIG.difficulty[curDiff];
 
@@ -171,12 +170,6 @@ function renderFactionOverlay(show){
     `<button class="btn blink diff-btn${curDiff===k?' on':''}" data-a="setDifficulty" data-p="${k}"
       title="${d.blurb}">${d.label}</button>`).join('');
 
-  const themeBtns=[
-    ['amber','🟠 AMBER','Classic amber phosphor terminal — the original CRT look.'],
-    ['nasa','🚀 SPACE','NASA Mission Control — deep-space starfield with drifting stars.'],
-    ['vscode','💚 NEON','VSCode-inspired dark theme — cool neon syntax-color palette.'],
-  ].map(([k,l,tip])=>
-    `<button class="tpick blink${curTheme===k?' on':''}" data-a="setTheme" data-p="${k}" title="${tip}">${l}</button>`).join('');
   const bcOn=UI.broadcast!==false;
   const broadcastBtns=
     `<button class="tpick${bcOn?' on':''}" data-a="setBroadcast" data-p="on" title="Show a full-screen highlight reel of rival actions at the end of each turn — attacks, nukes, betrayals, alliances.">📺 BROADCAST ON</button>`+
@@ -199,11 +192,6 @@ function renderFactionOverlay(show){
   <div class="boot-label">// DIFFICULTY</div>
   <div class="boot-row">${diffBtns}</div>
   <div class="boot-blurb">${DC.blurb}</div>
-</div>
-
-<div class="boot-section">
-  <div class="boot-label">// BACKGROUND</div>
-  <div class="boot-row">${themeBtns}</div>
 </div>
 
 <div class="boot-section">
@@ -311,12 +299,34 @@ ${rows}
   o.classList.remove('hidden');
 }
 
-/* ---------- boot flavor: staggered teletype lines at game start ---------- */
-function bootSequence(){
-  const myG=G;
-  CONFIG.bootLines.forEach((line,i)=>{
-    setTimeout(()=>{ if(G===myG&&!G.over){ log('sys',line); renderLog(); } }, 250+i*420);
-  });
+/* ---------- boot intro: fake BIOS/DOS startup, skippable by any key/click ---------- */
+function playBootIntro(cb){
+  const el=$('bootOverlay');
+  if(!el){ cb(); return; }
+  const lines=['RAM CHECK ... 640K OK',...CONFIG.bootLines,'Starting MS-DOS...','C:\\>EIXO.EXE'];
+  el.innerHTML='';
+  el.classList.remove('hidden');
+  let i=0, done=false;
+  function finish(){
+    if(done) return;
+    done=true;
+    document.removeEventListener('keydown',onKey,true);
+    el.removeEventListener('click',finish);
+    el.classList.add('hidden');
+    el.innerHTML='';
+    cb();
+  }
+  function onKey(e){ e.preventDefault(); e.stopPropagation(); finish(); }
+  document.addEventListener('keydown',onKey,true);
+  el.addEventListener('click',finish);
+  function step(){
+    if(done) return;
+    if(i>=lines.length){ setTimeout(finish,500); return; }
+    el.innerHTML+=esc(lines[i])+'\n';
+    i++;
+    setTimeout(step,320);
+  }
+  step();
 }
 
 /* =====================================================================
@@ -342,7 +352,10 @@ document.addEventListener('keydown',e=>{
   }
 
   if(e.key==='Escape'){
-    ['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay','statsOverlay','broadcastOverlay','lobbyOverlay'].forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
+    const overlayIds=['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay','statsOverlay','broadcastOverlay','lobbyOverlay'];
+    const anyOpen=overlayIds.some(id=>{ const el=$(id); return el&&!el.classList.contains('hidden'); });
+    overlayIds.forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
+    if(!anyOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
     return;
   }
 
@@ -363,6 +376,10 @@ document.addEventListener('keydown',e=>{
     H.explore();
   } else if(e.key==='?'){
     renderHelp();
+  } else if(e.key.toLowerCase()==='l'){
+    H.view('log');
+  } else if(e.key.toLowerCase()==='r'){
+    H.view('rank');
   } else if(e.key>='1'&&e.key<='7'){
     const tabList=['build','train','market','attack','spy','tech','diplo'];
     const idx=parseInt(e.key,10)-1;
@@ -370,12 +387,5 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-function applyTheme(t){
-  document.body.className=document.body.className.replace(/\btheme-\S+/g,'').trim();
-  if(t&&t!=='amber') document.body.classList.add('theme-'+t);
-  localStorage.setItem('eixo-theme',t||'amber');
-}
-
-applyTheme(localStorage.getItem('eixo-theme')||'amber');
 UI.broadcast = localStorage.getItem('eixo-broadcast')!=='off';  // default ON
-render();   // first paint → faction select
+playBootIntro(render);   // BIOS/DOS boot intro, then first paint → faction select

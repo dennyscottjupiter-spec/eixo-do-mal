@@ -111,7 +111,7 @@ function asciiBar(v,max,len){
 
 /* ---------- game state ---------- */
 let G = null;                                   // single source of truth
-const UI = { tab:'build', attackTarget:null, difficulty:'medium', broadcast:true };  // view-only state
+const UI = { tab:'build', attackTarget:null, difficulty:'medium', broadcast:true, view:'tabs' };  // view-only state
 const H = {};                                    // player action handlers — economy.js + actions.js append to this
 /* Helper: current difficulty config */
 const DCfg=()=>CONFIG.difficulty[G&&G.difficulty||'medium'];
@@ -147,7 +147,6 @@ function initGame(playerFaction){
     n.army.tank=Math.floor(n.army.tank*dc.aiStart);
   });
   log('sys',`— TURN 1 · ${dc.label} — ${dc.blurb}`);
-  bootSequence();
   render();
 }
 

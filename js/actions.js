@@ -202,19 +202,9 @@ function endTurn(){
 
 Object.assign(H, {
   /* ---- meta ---- */
-  tab:(p)=>{
-    UI.tab=p; UI.attackTarget=null; render();
-    const secMap={attack:'sec-forces',train:'sec-forces',spy:'sec-forces',build:'sec-structures',diplo:'rank'};
-    if(secMap[p]){
-      const el=document.getElementById(secMap[p]);
-      if(el){
-        el.scrollIntoView({block: p==='build'?'start':'nearest', behavior:'smooth'});
-        el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-        setTimeout(()=>el.classList.remove('flash'),700);
-      }
-    }
-  },
-  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; render(); },
+  tab:(p)=>{ UI.tab=p; UI.attackTarget=null; UI.view='tabs'; render(); },
+  view:(p)=>{ UI.view=p; render(); },
+  newGame:()=>{ G=null; UI.tab='build'; UI.attackTarget=null; UI.view='tabs'; render(); },
   setDifficulty:(p)=>{ UI.difficulty=p; render(); },
   pickFaction:(p)=>initGame(p),
   back:()=>{ UI.attackTarget=null; render(); },
@@ -224,11 +214,6 @@ Object.assign(H, {
   helpFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderHelp(); },
   firstMoves:()=>renderFirstMoves(),
   firstMovesFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderFirstMoves(); },
-  setTheme:(p)=>{ applyTheme(p); render(); },
-  cycleTheme:()=>{
-    const T=['amber','nasa','vscode'], cur=localStorage.getItem('eixo-theme')||'amber';
-    applyTheme(T[(T.indexOf(cur)+1)%T.length]); render();
-  },
   setBroadcast:(p)=>{
     UI.broadcast=(p==='on');
     localStorage.setItem('eixo-broadcast',UI.broadcast?'on':'off');

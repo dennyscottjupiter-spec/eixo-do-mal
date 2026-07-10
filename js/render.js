@@ -110,12 +110,33 @@ function playBroadcast(lines, done){
 }
 
 function render(){
-  if(!G || !G.started){ document.body.classList.remove('ingame'); renderFactionOverlay(true); if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'}); return; }
-  document.body.classList.add('ingame');
+  const screenEl=$('screen');
+  if(!G || !G.started){
+    if(screenEl) screenEl.classList.remove('ingame');
+    renderFactionOverlay(true);
+    if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+    return;
+  }
+  if(screenEl) screenEl.classList.add('ingame');
   renderFactionOverlay(false);
   renderDefcon(); renderHud(); renderDetail(); renderCmd(); renderTabs(); renderTabContent();
-  renderLog(); renderRank(); renderOver();
+  renderLog(); renderRank(); renderOver(); renderView(); renderHintbar();
   if(window.twemoji) twemoji.parse(document.body,{base:'https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/',folder:'svg',ext:'.svg'});
+}
+
+/* renderView — shows exactly one of {tabContent, log, rankView} at a time (modal, no side panels) */
+function renderView(){
+  const views={tabs:'tabContent', log:'log', rank:'rankView'};
+  for(const k in views){ const el=$(views[k]); if(el) el.classList.toggle('hidden', UI.view!==k); }
+}
+
+/* renderHintbar — bottom yellow-on-blue key-hint row, contextual to the active view */
+function renderHintbar(){
+  const el=$('hintbar');
+  if(!el) return;
+  const nav='1-7 TABS  L LOG  R RANK';
+  const act='SPC COLLECT  X EXPLORE  ENTER END TURN';
+  el.innerHTML=`<b>${nav}</b> · ${act} · ESC MENU`;
 }
 
 function renderDefcon(){
@@ -192,10 +213,10 @@ function renderCmd(){
   const RATES=[1.0,0.75,0.5,0.25,0.1];
   const rate=Math.round(RATES[Math.min(ct,RATES.length-1)]*100);
   $('cmdbar').innerHTML=
-    `<span>ACTIONS <span class="bar">[${asciiBar(G.actions,CONFIG.actionsPerTurn,10)}]</span> <b>${G.actions}/${CONFIG.actionsPerTurn}</b></span>`+
-    `<button class="btn gr" data-a="collect" title="Collect a portion of your turn's income right now — gold, oil, food. Rate: 100%→75%→50%→25% each use this turn. Costs 1 action. Shortcut: Space." ${G.actions<1?'disabled':''}><span class="kbd">␣</span>💰 COLLECT ▸1 <span class="dim">(${rate}%)</span></button>`+
-    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action + gold (scales with your land size). Shortcut: X." ${(G.actions<1||P().res.gold<50+P().land*2)?'disabled':''}><span class="kbd">X</span>🗺️ EXPLORE ▸1 <span class="dim">(${fmt(50+P().land*2)}💰)</span></button>`+
-    `<button class="btn warn" data-a="endTurn" title="End your turn. All rivals act, then you get 10 fresh actions. Shortcut: Enter."><span class="kbd">⏎</span> END TURN</button>`;
+    `<span>ACT <span class="bar">[${asciiBar(G.actions,CONFIG.actionsPerTurn,10)}]</span> <b>${G.actions}/${CONFIG.actionsPerTurn}</b></span>`+
+    `<button class="btn gr" data-a="collect" title="Collect a portion of your turn's income right now — gold, oil, food. Rate: 100%→75%→50%→25% each use this turn (currently ${rate}%). Costs 1 action. Shortcut: Space." ${G.actions<1?'disabled':''}><span class="kbd">␣</span>COLLECT</button>`+
+    `<button class="btn cy" data-a="explore" title="Send scouts to claim new land. You need free acres to build. Costs 1 action + ${fmt(50+P().land*2)} gold (scales with your land size). Shortcut: X." ${(G.actions<1||P().res.gold<50+P().land*2)?'disabled':''}><span class="kbd">X</span>EXPLORE</button>`+
+    `<button class="btn warn" data-a="endTurn" title="End your turn. All rivals act, then you get 10 fresh actions. Shortcut: Enter."><span class="kbd">⏎</span>END TURN</button>`;
 }
 
 function renderTabs(){
@@ -206,8 +227,11 @@ function renderTabs(){
               ['spy','🕶️ SPY','Send agents to steal gold, sabotage buildings, or gather intel'],
               ['tech','🔬 TECH','Research technologies that boost production, combat, or unlock nukes'],
               ['diplo','🤝 DIPLO','Propose alliances, declare war, or vassalize weaker nations']];
-  $('tabs').innerHTML=tabs.map(([k,l,tip],i)=>
-    `<button class="tab${UI.tab===k?' on':''}" data-a="tab" data-p="${k}" title="${tip} (shortcut: key ${i+1})"><span class="kbd">${i+1}</span>${l}</button>`).join('');
+  let h=tabs.map(([k,l,tip],i)=>
+    `<button class="tab${UI.view==='tabs'&&UI.tab===k?' on':''}" data-a="tab" data-p="${k}" title="${tip} (shortcut: key ${i+1})"><span class="kbd">${i+1}</span>${l}</button>`).join('');
+  h+=`<button class="tab${UI.view==='log'?' on':''}" data-a="view" data-p="log" title="Event log — everything that happened this game (shortcut: L)"><span class="kbd">L</span>LOG</button>`;
+  h+=`<button class="tab${UI.view==='rank'?' on':''}" data-a="view" data-p="rank" title="World ranking + your armed forces and structures (shortcut: R)"><span class="kbd">R</span>RANK</button>`;
+  $('tabs').innerHTML=h;
 }
 
 function renderLog(){
