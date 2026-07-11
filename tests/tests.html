@@ -383,6 +383,24 @@
         throw new Error('expected an OVER CAPACITY message, got: '+X.G.log[0].text);
     });
 
+    // ── 27 ── .sel keyboard highlight must be visible on faction cards ──
+    test('.sel highlight is visible on faction cards  [regression: transparent-on-transparent]', ()=>{
+      X.G = null;
+      W.render();
+      W.knReset();
+      let selEl = null;
+      for(let i=0; i<50 && !selEl; i++){
+        W.knMove(1);
+        selEl = W.document.querySelector('.fcard.sel');
+      }
+      if(!selEl) throw new Error('never reached a .sel .fcard within 50 arrow presses');
+      const cs = W.getComputedStyle(selEl);
+      if(cs.backgroundColor === 'rgba(0, 0, 0, 0)' || cs.backgroundColor === 'transparent')
+        throw new Error('selected fcard background is transparent — highlight invisible');
+      if(cs.color === cs.backgroundColor)
+        throw new Error('selected fcard text color matches its background — invisible text');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
