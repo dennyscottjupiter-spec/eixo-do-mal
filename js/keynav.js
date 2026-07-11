@@ -8,14 +8,37 @@
    ===================================================================== */
 const KeyNav = { idx: -1, lastScope: null };
 
+/* Single source of truth for overlay bookkeeping — was copy-pasted across
+   6 call sites (closeOverlay, loadGame, the Esc handler, renderOver,
+   renderStats, renderMenu/Help/Keys/FirstMoves). Adding a new dismissable
+   overlay now means editing DISMISSABLE_OVERLAYS once, not 6 places. */
+const DISMISSABLE_OVERLAYS=['lobbyOverlay','broadcastOverlay','statsOverlay',
+  'firstMovesOverlay','keysOverlay','helpOverlay','menuOverlay'];
+const OVERLAY_PRIORITY=[...DISMISSABLE_OVERLAYS,'overOverlay','factionOverlay'];
+
+/* id of the topmost open overlay (keyboard-scope priority order), or null */
+function topOverlay(){
+  for(const id of OVERLAY_PRIORITY){
+    const el=$(id);
+    if(el && !el.classList.contains('hidden')) return id;
+  }
+  return null;
+}
+
+/* hide every dismissable overlay except exceptId — does NOT touch
+   overOverlay/factionOverlay, which self-manage via their own render calls */
+function hideOverlays(exceptId){
+  DISMISSABLE_OVERLAYS.forEach(id=>{
+    if(id===exceptId) return;
+    const el=$(id);
+    if(el) el.classList.add('hidden');
+  });
+}
+
 /* topmost visible overlay wins the keyboard scope; else the main screen */
 function knScope(){
-  const overlays=['lobbyOverlay','broadcastOverlay','statsOverlay','firstMovesOverlay',
-                   'keysOverlay','helpOverlay','menuOverlay','overOverlay','factionOverlay'];
-  for(const id of overlays){
-    const el=$(id);
-    if(el && !el.classList.contains('hidden')) return el;
-  }
+  const id=topOverlay();
+  if(id) return $(id);
   return $('screen');
 }
 

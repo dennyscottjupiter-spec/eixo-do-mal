@@ -230,15 +230,7 @@ Object.assign(H, {
     localStorage.setItem('eixo-broadcast',UI.broadcast?'on':'off');
     render();
   },
-  closeOverlay:()=>{
-    $('menuOverlay').classList.add('hidden');
-    $('helpOverlay').classList.add('hidden');
-    $('keysOverlay').classList.add('hidden');
-    $('firstMovesOverlay').classList.add('hidden');
-    $('statsOverlay').classList.add('hidden');
-    $('broadcastOverlay').classList.add('hidden');
-    $('lobbyOverlay').classList.add('hidden');
-  },
+  closeOverlay:()=>{ hideOverlays(); },
   statsFromMenu:()=>{ $('menuOverlay').classList.add('hidden'); renderStats(); },
   saveGame:()=>{
     if(!G||!G.started||G.over) return;
@@ -254,10 +246,7 @@ Object.assign(H, {
     try{
       const s=JSON.parse(raw);
       G=s.G; UI.difficulty=s.UIdiff||'medium'; UI.tab=s.UItab||'build'; UI.attackTarget=s.UIatk||null;
-      $('menuOverlay').classList.add('hidden'); $('helpOverlay').classList.add('hidden');
-      $('keysOverlay').classList.add('hidden'); $('firstMovesOverlay').classList.add('hidden');
-      $('statsOverlay').classList.add('hidden'); $('broadcastOverlay').classList.add('hidden');
-      $('lobbyOverlay').classList.add('hidden');
+      hideOverlays();
       log('sys','📂 Game loaded from browser storage.'); render();
     } catch(e){ alert('Load failed — save data may be corrupted.'); }
   },
