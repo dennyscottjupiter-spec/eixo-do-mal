@@ -42,6 +42,21 @@ const CONFIG = {
     netherlands: { n:'Netherlands', flag:'🇳🇱', bonus:'Gold income +10%',       tip:'Trading nation — steady gold bonus fuels a balanced build-research-arm strategy. Less explosive than Libya but more diplomatic flexibility.', gold:1.10 },
     pakistan:    { n:'Pakistan',    flag:'🇵🇰', bonus:'Troop training −10%',    tip:'Conscription economy — ground forces cost 10% less to train. Build a larger standing army than rivals can match, then project force or deter invasion.', trainCost:0.90 }
   },
+  /* NAMED GENERALS — hireable commanders drawn from a shared scarcity pool.
+     Each carries exactly one passive multiplier, reusing the same 7 bonus keys
+     factions use (gold, oil, pop, atk, def, spyCost, trainCost) so the engine
+     wires them at the identical call sites. g = hire cost, up = salary/turn. */
+  generals: {
+    kruger:   { n:'Gen. Kruger',      title:'The Iron Fist',   icon:'⚔️', g:1400, up:140, atk:1.12,       tip:'Relentless offensive doctrine — +12% attack power while he commands your armies.' },
+    sokolova: { n:'Marshal Sokolova', title:'The Bulwark',     icon:'🛡️', g:1300, up:130, def:1.15,       tip:'Master of fortified defence — +15% defence power. Rivals break their armies on your walls.' },
+    rashid:   { n:'Cmdr. Al-Rashid',  title:'The Quartermaster',icon:'🛢️', g:1000, up:90,  oil:1.15,       tip:'Peerless logistics — +15% oil output keeps your tanks and jets fuelled through long wars.' },
+    novak:    { n:'Minister Novak',   title:'The Treasurer',   icon:'💰', g:1500, up:150, gold:1.12,      tip:'Brilliant financier — +12% gold income to bankroll a larger army and faster research.' },
+    mensah:   { n:'Chairman Mensah',  title:'The Demagogue',   icon:'📢', g:900,  up:80,  pop:1.10,       tip:'Firebrand populist — +10% population growth compounds your passive gold every turn.' },
+    chen:     { n:'Spymaster Chen',   title:'The Cipher',      icon:'🕶️', g:1100, up:100, spyCost:0.80,   tip:'Runs the shadows — spy networks cost 20% less. Steal, sabotage, and poison for a bargain.' },
+    bianchi:  { n:'Col. Bianchi',     title:'The Drillmaster', icon:'🎖️', g:1000, up:95,  trainCost:0.85, tip:'Ruthless drill sergeant — combat units train 15% cheaper. Field the biggest army for the budget.' },
+    rourke:   { n:'Baron Rourke',     title:'The Financier',   icon:'🏦', g:1200, up:110, gold:1.10,      tip:'War profiteer — +10% gold income. Stacks with other financiers for a runaway treasury.' }
+  },
+  generalsCfg: { maxActive:2, poolSize:4, deathOnDefeat:0.15 },
   techs: [
     { id:'advAgri',        tier:1, n:'Advanced Agriculture', g:800,  d:'+10% food production' },
     { id:'steel',          tier:1, n:'Steel Industry',       g:800,  d:'+10% industry output' },
@@ -75,16 +90,16 @@ const CONFIG = {
   ],
   difficulty:{
     easy:   { label:'EASY',    aiStart:0.85, playerBonus:{gold:2500,food:500},
-              coalition:false, atkGrace:10, aiAtk:0.35, aiBudget:5,
+              coalition:false, atkGrace:10, aiAtk:0.35, aiBudget:5, aiHire:0.10,
               blurb:'Forgiving — weak rivals, a head start, no coalition. Learn the ropes.' },
     medium: { label:'MEDIUM',  aiStart:1.0,  playerBonus:null,
-              coalition:5, atkGrace:6,  aiAtk:0.60, aiBudget:6,
+              coalition:5, atkGrace:6,  aiAtk:0.60, aiBudget:6, aiHire:0.25,
               blurb:'Balanced — the classic game. A fair fight.' },
     hard:   { label:'HARD',    aiStart:1.35, playerBonus:null,
-              coalition:4, atkGrace:4,  aiAtk:0.80, aiBudget:7,
+              coalition:4, atkGrace:4,  aiAtk:0.80, aiBudget:7, aiHire:0.40,
               blurb:'Rivals start richer, strike sooner, and gang up faster.' },
     extreme:{ label:'EXTREME', aiStart:1.7,  playerBonus:null,
-              coalition:3, atkGrace:2,  aiAtk:0.95, aiBudget:8,
+              coalition:3, atkGrace:2,  aiAtk:0.95, aiBudget:8, aiHire:0.60,
               blurb:'Brutal — wealthy, relentless rivals and an early coalition.' }
   }
 };
@@ -128,7 +143,7 @@ function newNation(faction,isPlayer,personality){
     res:{ ...CONFIG.startRes }, land:CONFIG.startLand,
     b:{ oilField:2, farm:3, factory:2, bank:1, barracks:1, bunker:1, lab:0, nuclearFacility:0 },
     army:{ infantry:50, tank:5, jet:0, spy:5, turret:10, marine:0, scud:0, warhead:0 },
-    techs:[], morale:100, relations:{}, intel:{}, nukeProg:0,
+    techs:[], generals:[], morale:100, relations:{}, intel:{}, nukeProg:0,
     oilShort:false, lastAttackedBy:null, hitThisCycle:0, debt:0, opsThisTurn:{}
   };
 }
@@ -141,7 +156,9 @@ function initGame(playerFaction){
     over:false, result:null, streak:0, coalition:false, started:true,
     difficulty: UI.difficulty||'medium', imfRate:0.08, collectsThisTurn:0,
     activeSeat:0,   // multiplayer: which seat's turn it is
-    turnEvents:[], imfStress:0
+    turnEvents:[], imfStress:0,
+    // shared scarcity pool of hireable generals — poolSize unique ids, gone once hired
+    generalPool: shuffle(Object.keys(CONFIG.generals)).slice(0,CONFIG.generalsCfg.poolSize)
   };
   G.nations.push(newNation(playerFaction,true,null));
   others.forEach((f,i)=>G.nations.push(newNation(f,false,persL[i%persL.length])));
@@ -163,6 +180,10 @@ const nm   = n=>CONFIG.factions[n.faction].n;
 const fb   = n=>CONFIG.factions[n.faction];
 const hasTech = (n,id)=>n.techs.includes(id);
 const techOf  = id=>CONFIG.techs.find(t=>t.id===id);
+/* combined passive multiplier from a nation's hired generals for a bonus key
+   (gold/oil/pop/atk/def/spyCost/trainCost) — product of each general's factor,
+   1 when none apply. Guards a legacy save that predates n.generals. */
+const gBonus = (n,key)=>(n.generals||[]).reduce((m,id)=>{ const g=CONFIG.generals[id]; return m*((g&&g[key])||1); },1);
 const totalBuildings = n=>Object.values(n.b).reduce((s,v)=>s+v,0);
 const freeLand = n=>n.land - totalBuildings(n);
 const popCap   = n=>CONFIG.popCapBase + totalBuildings(n)*CONFIG.popCapPerBuilding;

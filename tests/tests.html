@@ -106,6 +106,7 @@
           MP:     { get(){ return MP; },                           enumerable:true },
           CONFIG: { get(){ return CONFIG; },                       enumerable:true },
           P:      { value(){ return P(); },                        enumerable:true },
+          gBonus: { value(n,k){ return gBonus(n,k); },             enumerable:true },
         }),
         configurable: true
       });
@@ -453,6 +454,49 @@
       W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowDown'}));
       const selNow=items().findIndex(el=>el.classList.contains('sel'));
       eq(selNow, firstCardIdx+3, 'sel index after ArrowDown (one grid row down)');
+    });
+
+    // ── 32 ── [#8] every general uses only the 7 wired bonus keys ───────
+    test('[#8] every CONFIG.generals entry uses only the 7 wired bonus keys', ()=>{
+      const meta=new Set(['n','title','icon','g','up','tip']);
+      const wired=new Set(['gold','oil','pop','atk','def','spyCost','trainCost']);
+      for(const id in X.CONFIG.generals){
+        const bonusKeys=Object.keys(X.CONFIG.generals[id]).filter(k=>!meta.has(k));
+        if(!bonusKeys.length) throw new Error(id+' has no bonus key');
+        for(const k of bonusKeys) if(!wired.has(k)) throw new Error(id+' uses unwired bonus key: '+k);
+      }
+    });
+
+    // ── 33 ── [#8] initGame seeds exactly poolSize unique valid ids ──────
+    test('[#8] initGame seeds exactly poolSize unique valid general ids', ()=>{
+      reset();
+      const pool=X.G.generalPool;
+      eq(pool.length, X.CONFIG.generalsCfg.poolSize, 'generalPool length');
+      eq(new Set(pool).size, pool.length, 'generalPool ids are unique');
+      for(const id of pool) if(!X.CONFIG.generals[id]) throw new Error('invalid id in pool: '+id);
+    });
+
+    // ── 34 ── [#8] gBonus multiplies hired generals (single + stacking) ──
+    test('[#8] gBonus() is 1 with none, and stacks generals multiplicatively', ()=>{
+      reset();
+      X.P().generals=[];
+      eq(X.gBonus(X.P(),'gold'), 1, 'no generals → 1');
+      X.P().generals=['novak'];                 // gold 1.12
+      eq(Math.round(X.gBonus(X.P(),'gold')*100), 112, 'one gold general');
+      X.P().generals=['novak','rourke'];        // 1.12 × 1.10
+      eq(Math.round(X.gBonus(X.P(),'gold')*1000), Math.round(1.12*1.10*1000), 'two gold generals stack');
+    });
+
+    // ── 35 ── [#8] a legacy save without the new fields loads cleanly ────
+    test('[#8] legacy save (no generals/generalPool) loads without throwing', ()=>{
+      reset();
+      const snap=JSON.parse(W.serializeSave());
+      delete snap.G.generalPool;
+      snap.G.nations.forEach(n=>{ delete n.generals; });
+      W.localStorage.setItem('eixo-save', JSON.stringify(snap));
+      X.H.loadGame();   // must not throw on the missing fields
+      W.render();       // must not throw
+      eq(X.gBonus(X.P(),'gold'), 1, 'gBonus falls back to 1 for a legacy nation');
     });
 
     /* ── summary ─────────────────────────────────────────────── */
