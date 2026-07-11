@@ -98,6 +98,24 @@ function doResearch(n,t){
   n.res.gold-=t.g; n.techs.push(t.id);
   return true;
 }
+/* HIGH COMMAND — shared hire path for both the player handler and the AI.
+   hireCostOk gates; doHireGeneral does the single state mutation (pull id from
+   the shared pool, add to the nation, deduct gold) with its own pool guard so a
+   stale id can never double-hire or duplicate gold. */
+function hireCostOk(n,id){
+  const g=CONFIG.generals[id];
+  return !!g && (G.generalPool||[]).includes(id)
+      && (n.generals||[]).length < CONFIG.generalsCfg.maxActive
+      && n.res.gold >= g.g;
+}
+function doHireGeneral(n,id){
+  const g=CONFIG.generals[id]; if(!g) return false;
+  const i=(G.generalPool||[]).indexOf(id); if(i<0) return false;   // gone already — no double-hire
+  G.generalPool.splice(i,1);
+  n.generals.push(id);
+  n.res.gold-=g.g;
+  return true;
+}
 
 /* =====================================================================
    Layer 6: player action handlers (event-delegated via data-a attrs)
@@ -276,6 +294,16 @@ Object.assign(H, {
     if(!spend(1)) return;
     doTrain(P(),p);
     log('eco',`${CONFIG.units[p].i} Trained ${CONFIG.units[p].batch}× ${CONFIG.units[p].n} — ready for deployment.`);
+    afterAction();
+  },
+  hireGeneral:(id)=>{
+    const me=P(), g=CONFIG.generals[id];
+    if(!g || !(G.generalPool||[]).includes(id)){ log('sys','🎖️ That commander is not available for hire.'); render(); return; }
+    if((me.generals||[]).length>=CONFIG.generalsCfg.maxActive){ log('sys',`🎖️ HIGH COMMAND is full — max ${CONFIG.generalsCfg.maxActive} generals. Lose one before hiring another.`); render(); return; }
+    if(me.res.gold<g.g){ log('sys',`🎖️ Not enough gold to hire ${g.n} — need ${fmt(g.g)} gold.`); render(); return; }
+    if(!spend(1)) return;
+    doHireGeneral(me,id);
+    log('sys',`🎖️ ${g.n} — "${g.title}" — has joined your HIGH COMMAND (${fmt(g.g)} gold, ${fmt(g.up)} gold/turn salary). ${g.tip}`);
     afterAction();
   },
 

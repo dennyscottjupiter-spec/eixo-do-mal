@@ -533,6 +533,7 @@
         def.army={infantry:1,tank:0,jet:0,spy:0,turret:0,marine:0,scud:0,warhead:0};
         def.b={oilField:0,farm:2,factory:0,bank:0,barracks:0,bunker:0,lab:0,nuclearFacility:0};
         def.generals=['kruger'];
+        X.G.generalPool=X.G.generalPool.filter(x=>x!=='kruger');  // clean 'absent from pool' baseline
         const logLen=X.G.log.length;
         W.resolveAttack(att, def, 1.0, 'ground');   // attacker wins → defender loses a general
         eq(def.generals.length, 0, 'defender general died');
@@ -540,6 +541,41 @@
         if(!X.G.log.slice(0, X.G.log.length-logLen).some(e=>e.type==='war'&&e.text.includes('KILLED IN ACTION')))
           throw new Error('no war-type KIA log entry produced');
       } finally { W.Math.random=real; }
+    });
+
+    // ── 39 ── [#10] H.hireGeneral success: -1 action, -gold, pool shrinks ─
+    test('[#10] H.hireGeneral success consumes 1 action, gold, and pulls id from the pool', ()=>{
+      reset();
+      const me=X.P(); me.generals=[]; me.res.gold=999999;
+      const id=X.G.generalPool[0], cost=X.CONFIG.generals[id].g;
+      const g0=me.res.gold, a0=X.G.actions, pool0=X.G.generalPool.length;
+      X.H.hireGeneral(id);
+      eq(me.res.gold, g0-cost, 'gold after hire');
+      eq(X.G.actions, a0-1, 'action after hire');
+      eq(X.G.generalPool.length, pool0-1, 'pool shrank by 1');
+      if(!me.generals.includes(id)) throw new Error('general not added to n.generals');
+      if(X.G.generalPool.includes(id)) throw new Error('hired general still in pool (double-hire risk)');
+    });
+
+    // ── 40 ── [#10] guard-rejected hires mutate nothing, cost 0 actions ──
+    test('[#10] H.hireGeneral guards (slots full / gold short / not in pool) cost 0 actions', ()=>{
+      reset();
+      const me=X.P();
+      // slots full
+      me.generals=['kruger','sokolova'];        // maxActive = 2
+      const inPool=X.G.generalPool.find(x=>x!=='kruger'&&x!=='sokolova');
+      let a0=X.G.actions, g0=me.res.gold, p0=X.G.generalPool.length;
+      X.H.hireGeneral(inPool);
+      eq(X.G.actions, a0, 'slots-full: 0 actions'); eq(me.res.gold, g0, 'slots-full: gold unchanged'); eq(X.G.generalPool.length, p0, 'slots-full: pool unchanged');
+      // gold short
+      me.generals=[]; me.res.gold=0; a0=X.G.actions; p0=X.G.generalPool.length;
+      X.H.hireGeneral(inPool);
+      eq(X.G.actions, a0, 'gold-short: 0 actions'); eq(me.generals.length, 0, 'gold-short: not hired'); eq(X.G.generalPool.length, p0, 'gold-short: pool unchanged');
+      // valid id but NOT in the pool (already taken)
+      me.res.gold=999999; a0=X.G.actions;
+      const notInPool=Object.keys(X.CONFIG.generals).find(x=>!X.G.generalPool.includes(x));
+      X.H.hireGeneral(notInPool);
+      eq(X.G.actions, a0, 'not-in-pool: 0 actions'); if(me.generals.includes(notInPool)) throw new Error('hired a general not in the pool');
     });
 
     /* ── summary ─────────────────────────────────────────────── */
