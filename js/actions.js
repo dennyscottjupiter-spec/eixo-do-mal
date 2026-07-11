@@ -97,6 +97,21 @@ function doResearch(n,t){
   n.res.gold-=t.g; n.techs.push(t.id);
   return true;
 }
+function hireGeneralOk(n,id){
+  const g=CONFIG.generals[id];
+  if(!g || !G.generalPool.includes(id)) return false;
+  if(n.generals.length>=CONFIG.generalsCfg.maxActive) return false;
+  return n.res.gold>=g.g;
+}
+/* shared mutation — used by both H.hireGeneral (player) and aiMacro (AI) so
+   the scarcity race (one shared G.generalPool) can't diverge between them */
+function doHireGeneral(n,id){
+  if(!hireGeneralOk(n,id)) return false;
+  G.generalPool.splice(G.generalPool.indexOf(id),1);
+  n.generals.push(id);
+  n.res.gold-=CONFIG.generals[id].g;
+  return true;
+}
 
 /* =====================================================================
    Layer 6: player action handlers (event-delegated via data-a attrs)
@@ -286,6 +301,16 @@ Object.assign(H, {
     if(!spend(1)) return;
     doTrain(P(),p);
     log('eco',`${CONFIG.units[p].i} Trained ${CONFIG.units[p].batch}× ${CONFIG.units[p].n} — ready for deployment.`);
+    afterAction();
+  },
+  hireGeneral:(p)=>{
+    const me=P(), g=CONFIG.generals[p];
+    if(!g || !G.generalPool.includes(p)){ log('sys','That commander is no longer available.'); render(); return; }
+    if(me.generals.length>=CONFIG.generalsCfg.maxActive){ log('sys',`⚠ HIGH COMMAND FULL — max ${CONFIG.generalsCfg.maxActive} active commanders.`); render(); return; }
+    if(me.res.gold<g.g){ log('sys','Cannot afford that commission.'); render(); return; }
+    if(!spend(1)) return;
+    doHireGeneral(me,p);
+    log('sys',`🎖 ${g.n} assumes command — ${g.tip}`);
     afterAction();
   },
 

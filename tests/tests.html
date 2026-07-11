@@ -494,6 +494,53 @@
         throw new Error('no death log entry found');
     });
 
+    // ── 36 ── H.hireGeneral happy path ──
+    test('H.hireGeneral(id) hires successfully — deducts gold + 1 action, leaves the pool', ()=>{
+      reset();
+      const id=X.G.generalPool[0];
+      const g0=X.P().res.gold, a0=X.G.actions;
+      X.H.hireGeneral(id);
+      eq(X.P().generals.length, 1, 'generals.length after hire');
+      eq(X.P().generals[0], id, 'hired id matches');
+      eq(X.P().res.gold, g0-X.CONFIG.generals[id].g, 'gold deducted exactly the hire cost');
+      eq(X.G.actions, a0-1, 'G.actions');
+      if(X.G.generalPool.includes(id)) throw new Error('hired id should have left G.generalPool');
+    });
+
+    // ── 37 ── H.hireGeneral guards: full slots, no gold, not in pool ──
+    test('H.hireGeneral(id) rejects when slots are full — no mutation, 0 actions consumed', ()=>{
+      reset();
+      const [id1,id2,id3]=X.G.generalPool;
+      X.H.hireGeneral(id1); X.H.hireGeneral(id2);   // fill both maxActive slots
+      const g0=X.P().res.gold, a0=X.G.actions, n0=X.P().generals.length;
+      X.H.hireGeneral(id3);
+      eq(X.P().generals.length, n0, 'generals.length unchanged — slots were full');
+      eq(X.P().res.gold, g0, 'gold unchanged');
+      eq(X.G.actions, a0, 'no action consumed on a rejected hire');
+    });
+
+    test('H.hireGeneral(id) rejects when unaffordable — no mutation, 0 actions consumed', ()=>{
+      reset();
+      const id=X.G.generalPool[0];
+      X.P().res.gold=0;
+      const a0=X.G.actions;
+      X.H.hireGeneral(id);
+      eq(X.P().generals.length, 0, 'no general hired when unaffordable');
+      eq(X.G.actions, a0, 'no action consumed on a rejected hire');
+      if(!X.G.generalPool.includes(id)) throw new Error('id should remain in the pool when the hire was rejected');
+    });
+
+    test('H.hireGeneral(id) rejects an id no longer in the pool — no double-hire', ()=>{
+      reset();
+      const id=X.G.generalPool[0];
+      X.H.hireGeneral(id);              // first hire succeeds, id leaves the pool
+      const g0=X.P().res.gold, a0=X.G.actions;
+      X.H.hireGeneral(id);              // second attempt on the same (now-gone) id
+      eq(X.P().generals.length, 1, 'still only 1 hired — no duplicate/double-hire');
+      eq(X.P().res.gold, g0, 'gold unchanged on the rejected second attempt');
+      eq(X.G.actions, a0, 'no action consumed on the rejected second attempt');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
