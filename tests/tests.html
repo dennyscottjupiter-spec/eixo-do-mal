@@ -431,6 +431,69 @@
       eq(X.gBonus(X.P(),'atk'), 1, 'gBonus defaults to 1 (no-op) when generals is missing/empty');
     });
 
+    // ── 31 ── gBonus(atk) wired into atkPower — exact multiplier ──
+    test('hiring an atk-general multiplies atkPower by exactly that factor', ()=>{
+      reset();
+      const units={infantry:100,tank:0,jet:0,marine:0};
+      const before=W.atkPower(X.P(),units);
+      X.P().generals=['volkov'];
+      const after=W.atkPower(X.P(),units);
+      const expected=before*X.CONFIG.generals.volkov.atk;
+      if(Math.abs(after-expected)>0.001) throw new Error(`expected ${expected}, got ${after}`);
+    });
+
+    // ── 32 ── two atk-generals stack multiplicatively ──
+    test('two hired atk-generals stack multiplicatively, not additively', ()=>{
+      reset();
+      const units={infantry:100,tank:0,jet:0,marine:0};
+      const base=W.atkPower(X.P(),units);
+      X.P().generals=['volkov','stavros'];
+      const after=W.atkPower(X.P(),units);
+      const expected=base*X.CONFIG.generals.volkov.atk*X.CONFIG.generals.stavros.atk;
+      if(Math.abs(after-expected)>0.001) throw new Error(`expected ${expected}, got ${after}`);
+    });
+
+    // ── 33 ── unaffordable salary triggers resignation back to the pool ──
+    test('econTick(): unaffordable salary resigns the general back to G.generalPool', ()=>{
+      reset();
+      X.P().res.pop=0; X.P().b.bank=0;   // zero gold income for a clean affordability test
+      X.P().generals=['volkov'];
+      X.G.generalPool=X.G.generalPool.filter(id=>id!=='volkov');
+      X.P().res.gold=10;   // below volkov's 60 salary
+      W.econTick(X.P());
+      eq(X.P().generals.length, 0, 'unaffordable general should resign');
+      if(!X.G.generalPool.includes('volkov')) throw new Error('resigned general should return to G.generalPool');
+    });
+
+    // ── 34 ── affordable salary is deducted, general stays hired ──
+    test('econTick(): affordable salary is simply deducted, general stays hired', ()=>{
+      reset();
+      X.P().res.pop=0; X.P().b.bank=0;
+      X.P().generals=['volkov'];
+      X.G.generalPool=X.G.generalPool.filter(id=>id!=='volkov');
+      X.P().res.gold=1000;
+      W.econTick(X.P());
+      eq(X.P().generals.length, 1, 'affordable general stays hired');
+      eq(X.P().res.gold, 1000-60, 'salary deducted exactly');
+    });
+
+    // ── 35 ── mortality: losing side can lose a hired general ──
+    test('maybeGeneralCasualty(): the losing side can lose a hired general  [mortality]', ()=>{
+      reset();
+      const rival=firstRival();
+      X.P().generals=['volkov'];
+      const origChance=X.CONFIG.generalsCfg.deathOnDefeat;
+      X.CONFIG.generalsCfg.deathOnDefeat=1;   // force the roll deterministically
+      X.P().army.infantry=1; X.P().army.tank=0;         // tiny attacking force
+      rival.army.turret=99999; rival.b.bunker=999;      // guarantees the attacker loses
+      const r=W.resolveAttack(X.P(),rival,1.0,'ground');
+      X.CONFIG.generalsCfg.deathOnDefeat=origChance;
+      if(r.win!==false) throw new Error('setup invalid — attacker should have lost against a fortress defender');
+      eq(X.P().generals.length, 0, 'the hired general should have died with the losing attacker');
+      if(!X.G.log.some(e=>e.text.includes('was killed in the defeat')))
+        throw new Error('no death log entry found');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
