@@ -499,6 +499,49 @@
       eq(X.gBonus(X.P(),'gold'), 1, 'gBonus falls back to 1 for a legacy nation');
     });
 
+    // ── 36 ── [#9] an atk general multiplies atkPower by exactly its factor ─
+    test('[#9] hiring an atk general multiplies atkPower by its factor', ()=>{
+      reset();
+      X.P().generals=[];
+      const before=W.atkPower(X.P(), X.P().army);
+      X.P().generals=['kruger'];               // atk 1.12
+      const after=W.atkPower(X.P(), X.P().army);
+      eq(Math.round(after/before*100), 112, 'atkPower ×1.12 with the atk general');
+    });
+
+    // ── 37 ── [#9] unpaid salary triggers exactly one resignation to the pool ─
+    test('[#9] unpaid salary makes one general resign back into the pool', ()=>{
+      reset();
+      const me=X.P();
+      me.res.pop=0; me.b.bank=0;                // zero the gold income so payroll bites
+      me.res.gold=100;                          // < 140+130 salary
+      me.generals=['kruger','sokolova'];        // salary 270
+      W.econTick(me);
+      eq(me.generals.length, 1, 'exactly one general resigned');
+      const resigned=['kruger','sokolova'].find(id=>!me.generals.includes(id));
+      if(!X.G.generalPool.includes(resigned)) throw new Error('resigned general not returned to the pool');
+    });
+
+    // ── 38 ── [#9] mortality removes a general permanently (not back to pool) ─
+    test('[#9] a losing side loses a general to mortality — removed, never pooled', ()=>{
+      reset();
+      const real=W.Math.random;
+      W.Math.random=()=>0;                      // force chance() true + deterministic combat
+      try{
+        const att=X.P(), def=firstRival();
+        att.army={infantry:100000,tank:1000,jet:0,spy:5,turret:0,marine:0,scud:0,warhead:0};
+        def.army={infantry:1,tank:0,jet:0,spy:0,turret:0,marine:0,scud:0,warhead:0};
+        def.b={oilField:0,farm:2,factory:0,bank:0,barracks:0,bunker:0,lab:0,nuclearFacility:0};
+        def.generals=['kruger'];
+        const logLen=X.G.log.length;
+        W.resolveAttack(att, def, 1.0, 'ground');   // attacker wins → defender loses a general
+        eq(def.generals.length, 0, 'defender general died');
+        if(X.G.generalPool.includes('kruger')) throw new Error('a killed general must NOT return to the pool');
+        if(!X.G.log.slice(0, X.G.log.length-logLen).some(e=>e.type==='war'&&e.text.includes('KILLED IN ACTION')))
+          throw new Error('no war-type KIA log entry produced');
+      } finally { W.Math.random=real; }
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');

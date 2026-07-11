@@ -68,7 +68,9 @@ function doBuild(n,key){
 }
 function unitGoldCost(n,key){
   const u=CONFIG.units[key];
-  const mult = key==='spy' ? (fb(n).spyCost||1) : ['infantry','tank','jet','marine'].includes(key) ? (fb(n).trainCost||1) : 1;
+  const mult = key==='spy' ? (fb(n).spyCost||1)*gBonus(n,'spyCost')
+             : ['infantry','tank','jet','marine'].includes(key) ? (fb(n).trainCost||1)*gBonus(n,'trainCost')
+             : 1;
   return u.g * u.batch * mult;
 }
 function trainCostOk(n,key){

@@ -9,8 +9,8 @@ function industryMult(n){ return 1 + Math.min(n.res.industry,300)/300; }   // up
 function incomes(n){
   const m=industryMult(n), f=fb(n);
   return {
-    gold: (n.res.pop*0.5 + n.b.bank*60) * m * (f.gold||1) * (hasTech(n,'blackMarket')?1.2:1),
-    oil:  n.b.oilField*20 * m * (f.oil||1),
+    gold: (n.res.pop*0.5 + n.b.bank*60) * m * (f.gold||1) * gBonus(n,'gold') * (hasTech(n,'blackMarket')?1.2:1),
+    oil:  n.b.oilField*20 * m * (f.oil||1) * gBonus(n,'oil'),
     food: n.b.farm*30 * m * (hasTech(n,'advAgri')?1.1:1),
     ind:  n.b.factory*8 * m * (hasTech(n,'steel')?1.1:1)
   };
@@ -34,8 +34,18 @@ function econTick(n){
     r.food=0; r.pop=Math.floor(r.pop*0.95); n.morale=clamp(n.morale-20,20,150);
     if(n.isPlayer) log('eco','🌾 FAMINE! Your people are starving — population dropped 5% and morale collapsed. Build more Farms urgently.');
   } else {
-    const growth = 1 + 0.02*(f.pop||1);            // Cuba grows 2.2%/turn
+    const growth = 1 + 0.02*(f.pop||1)*gBonus(n,'pop');   // Cuba grows 2.2%/turn; a pop general compounds it
     r.pop = Math.min(popCap(n), Math.floor(r.pop*growth));
+  }
+  // generals' salary — an unpaid payroll makes one commander resign back into the shared pool
+  const salary=(n.generals||[]).reduce((s,id)=>s+(CONFIG.generals[id].up||0),0);
+  if(salary>0){
+    if(r.gold>=salary){ r.gold-=salary; }
+    else {
+      const quit=n.generals.pop();                        // most-recently-hired walks
+      if(G.generalPool && !G.generalPool.includes(quit)) G.generalPool.push(quit);
+      if(n.isPlayer) log('sys',`🎖️ ${CONFIG.generals[quit].n} resigned his commission — you could not make the ${fmt(salary)} gold/turn payroll. He is back on the market.`);
+    }
   }
   const wars=Object.values(n.relations).filter(r=>r==='war').length;
   const warDrain=Math.min(wars*2,10);

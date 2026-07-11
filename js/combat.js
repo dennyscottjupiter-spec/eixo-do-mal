@@ -7,23 +7,31 @@
 function atkPower(n,units){
   const f=fb(n), pen=n.oilShort?0.5:1;
   return ((units.infantry||0)*1 + (units.tank||0)*4*pen + (units.jet||0)*6*pen + (units.marine||0)*3)
-         * (n.morale/100) * (f.atk||1) * (hasTech(n,'guided')?1.15:1);
+         * (n.morale/100) * (f.atk||1) * gBonus(n,'atk') * (hasTech(n,'guided')?1.15:1);
 }
 function defPower(n,mode){
-  const f=fb(n), pen=n.oilShort?0.5:1;
+  const f=fb(n), pen=n.oilShort?0.5:1, gd=gBonus(n,'def');
   const lastStand = totalBuildings(n)<=3 ? 1.5 : 1;
   if(mode==='air'){
     // air attacks: ground troops don't help much, anti-air (jets+turrets) is the counter
-    return (n.army.jet*6 + n.army.turret*3) * (1 + n.b.bunker*0.03) * (f.def||1) * lastStand;
+    return (n.army.jet*6 + n.army.turret*3) * (1 + n.b.bunker*0.03) * (f.def||1) * gd * lastStand;
   }
   if(mode==='marine'){
     // marine landings: turrets halved (beach gaps), bunker bonus halved
     return (n.army.infantry*1.2 + n.army.tank*5*pen + n.army.jet*5*pen + n.army.marine*3 + n.army.turret*2)
-           * (1 + n.b.bunker*0.025) * (f.def||1) * lastStand;
+           * (1 + n.b.bunker*0.025) * (f.def||1) * gd * lastStand;
   }
   // ground (default)
   return (n.army.infantry*1.2 + n.army.tank*5*pen + n.army.jet*5*pen + n.army.turret*4)
-         * (1 + n.b.bunker*0.05) * (f.def||1) * lastStand;
+         * (1 + n.b.bunker*0.05) * (f.def||1) * gd * lastStand;
+}
+/* Battlefield mortality: the losing side rolls once to lose one random hired
+   general permanently (NOT returned to the pool — dead, unlike a resignation). */
+function generalCasualty(loser){
+  if(!(loser.generals && loser.generals.length)) return;
+  if(!chance(CONFIG.generalsCfg.deathOnDefeat)) return;
+  const dead=loser.generals.splice(Math.floor(rnd()*loser.generals.length),1)[0];
+  log('war',`🎖️ ${CONFIG.generals[dead].n} of ${nm(loser)} was KILLED IN ACTION — a commander lost to the enemy forever.`);
 }
 function lossCommit(n,commit,p){ for(const k of Object.keys(commit)) if(n.army[k]!==undefined) n.army[k]-=Math.floor((commit[k]||0)*p); }
 function lossAll(n,p,keys){ const ks=keys||['infantry','tank','jet']; for(const k of ks) n.army[k]-=Math.floor(n.army[k]*p); }
@@ -62,7 +70,8 @@ function resolveAttack(att,def,pct,mode){
   const stats=()=>({ attLoss:a0-cnt(att), defLoss:d0-cnt(def) });
 
   if(ap>dp){
-    // ---- WIN ----
+    // ---- WIN ---- (defender is the losing side → rolls for a general casualty)
+    generalCasualty(def);
     if(mode==='air'){
       // air: raze 2–4 buildings, intercept cost (jets lost ∝ defender jets)
       const jetLoss=Math.floor(commit.jet*(0.05 + def.army.jet*0.003));
@@ -98,7 +107,8 @@ function resolveAttack(att,def,pct,mode){
       checkDestroyed(def); return { win:true, mode, ...stats(), loot, land:grab, razed:destroyed };
     }
   } else {
-    // ---- LOSS ----
+    // ---- LOSS ---- (attacker is the losing side → rolls for a general casualty)
+    generalCasualty(att);
     if(mode==='air'){
       const jetLoss=Math.floor(commit.jet*(0.25 + def.army.jet*0.005));
       att.army.jet-=clamp(jetLoss,0,commit.jet);

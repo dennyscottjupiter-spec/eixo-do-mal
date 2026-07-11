@@ -105,7 +105,7 @@ const CONFIG = {
 };
 
 /* ---------- tiny utils ---------- */
-const rnd = Math.random;
+const rnd = ()=>Math.random();   // indirection so tests can stub Math.random
 const rint = (a,b)=>a+Math.floor(rnd()*(b-a+1));
 const chance = p=>rnd()<p;
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
