@@ -7,8 +7,7 @@
 
 function renderMenu(){
   const hasSave=!!localStorage.getItem('eixo-save');
-  $('keysOverlay').classList.add('hidden');
-  $('firstMovesOverlay').classList.add('hidden');
+  hideOverlays('menuOverlay');
   $('menuOverlay').innerHTML=`<div class="obox" style="max-width:380px">
 <div class="sec">☰ GAME MENU</div>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
@@ -27,8 +26,7 @@ function renderMenu(){
 }
 
 function renderHelp(){
-  $('keysOverlay').classList.add('hidden');
-  $('firstMovesOverlay').classList.add('hidden');
+  hideOverlays('helpOverlay');
   $('helpOverlay').innerHTML=`<div class="obox" style="max-width:600px">
 <div class="sec">HOW TO PLAY — EIXO DO MAL</div>
 <div class="sec">GOAL</div>
@@ -133,9 +131,7 @@ Three attack doctrines — all cost 2 actions:<br>
 }
 
 function renderKeys(){
-  $('menuOverlay').classList.add('hidden');
-  $('helpOverlay').classList.add('hidden');
-  $('firstMovesOverlay').classList.add('hidden');
+  hideOverlays('keysOverlay');
   $('keysOverlay').innerHTML=`<div class="obox" style="max-width:400px">
 <div class="sec">⌨ KEYBOARD SHORTCUTS</div>
 <div style="margin-top:10px">
@@ -161,9 +157,7 @@ ${[
 }
 
 function renderFirstMoves(){
-  $('menuOverlay').classList.add('hidden');
-  $('helpOverlay').classList.add('hidden');
-  $('keysOverlay').classList.add('hidden');
+  hideOverlays('firstMovesOverlay');
   const phase=(label,sub,items)=>`<div class="sec">${label}</div><div class="dim" style="margin:-4px 0 6px;font-size:12px">${sub}</div>`+
     items.map(([act,why])=>`<div class="row" style="align-items:flex-start;padding:5px 0">
   <span class="grow"><b class="c">${act}</b><br><span class="muted">${why}</span></span>
@@ -261,13 +255,7 @@ function renderFactionOverlay(show){
 function renderOver(){
   const o=$('overOverlay');
   if(!G.over){ o.classList.add('hidden'); return; }
-  $('menuOverlay').classList.add('hidden');
-  $('helpOverlay').classList.add('hidden');
-  $('keysOverlay').classList.add('hidden');
-  $('firstMovesOverlay').classList.add('hidden');
-  $('statsOverlay').classList.add('hidden');
-  $('broadcastOverlay').classList.add('hidden');
-  $('lobbyOverlay').classList.add('hidden');
+  hideOverlays();
   o.classList.remove('hidden');
   const R=G.result;
   const sorted=G.nations.slice().sort((a,b)=>score(b)-score(a));
@@ -311,7 +299,7 @@ function renderOver(){
 }
 
 function renderStats(){
-  ['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay'].forEach(id=>$(id).classList.add('hidden'));
+  hideOverlays('statsOverlay');
   const o=$('statsOverlay');
   const sorted=G.nations.slice().sort((a,b)=>score(b)-score(a));
   const rows=sorted.map((n,i)=>
@@ -404,10 +392,9 @@ document.addEventListener('keydown',e=>{
   }
 
   if(e.key==='Escape'){
-    const overlayIds=['menuOverlay','helpOverlay','keysOverlay','firstMovesOverlay','statsOverlay','broadcastOverlay','lobbyOverlay'];
-    const anyOpen=overlayIds.some(id=>{ const el=$(id); return el&&!el.classList.contains('hidden'); });
-    overlayIds.forEach(id=>{ const el=$(id); if(el) el.classList.add('hidden'); });
-    if(!anyOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
+    const wasOpen=topOverlay();
+    hideOverlays();
+    if(!wasOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
     return;
   }
 

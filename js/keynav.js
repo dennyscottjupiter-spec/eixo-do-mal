@@ -8,11 +8,27 @@
    ===================================================================== */
 const KeyNav = { idx: -1, lastScope: null };
 
-/* topmost visible overlay wins the keyboard scope; else the main screen */
+/* Single source of truth for the dismissable overlays, highest-priority (topmost)
+   first. Shared by the keyboard scope, the Esc handler, and every open/close path
+   so adding a new overlay is one edit here instead of six copy-pasted hide-lists.
+   overOverlay/factionOverlay are NOT dismissable (game-over / faction-select self-
+   manage) — they only extend the keyboard scope below, never the hide helpers. */
+const OVERLAY_PRIORITY=['lobbyOverlay','broadcastOverlay','statsOverlay','firstMovesOverlay',
+                        'keysOverlay','helpOverlay','menuOverlay'];
+/* id of the topmost currently-open dismissable overlay, or null */
+function topOverlay(){
+  for(const id of OVERLAY_PRIORITY){ const el=$(id); if(el && !el.classList.contains('hidden')) return id; }
+  return null;
+}
+/* hide every dismissable overlay except optionally one (the one being opened/kept) */
+function hideOverlays(exceptId){
+  for(const id of OVERLAY_PRIORITY){ if(id===exceptId) continue; const el=$(id); if(el) el.classList.add('hidden'); }
+}
+
+/* topmost visible overlay wins the keyboard scope; else the main screen. The two
+   self-managed capture-scopes (game-over, faction-select) extend the priority list. */
 function knScope(){
-  const overlays=['lobbyOverlay','broadcastOverlay','statsOverlay','firstMovesOverlay',
-                   'keysOverlay','helpOverlay','menuOverlay','overOverlay','factionOverlay'];
-  for(const id of overlays){
+  for(const id of [...OVERLAY_PRIORITY,'overOverlay','factionOverlay']){
     const el=$(id);
     if(el && !el.classList.contains('hidden')) return el;
   }
