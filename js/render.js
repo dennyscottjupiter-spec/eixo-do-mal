@@ -189,6 +189,10 @@ function renderDetail(){
   h+=`<div class="kv dim" title="Current / maximum troop count. Barracks raise the cap by 100 each. When full you cannot train more infantry, tanks, or jets — build more Barracks first."><span>Capacity</span><span>${fmt(troopCnt(n))}/${fmt(troopCap(n))}</span></div>`;
   h+=`<div class="kv dim" title="Your attack power (infantry + tanks×4 + jets×6, scaled by morale/oil/tech) vs your defense power (same units + turrets×4 + bunker bonus, scaled by faction). Higher attack wins assaults; higher defense repels them."><span>Atk / Def</span><span>${fmt(atkPower(n,n.army))} / ${fmt(defPower(n))}</span></div>`;
   h+=`<div class="kv dim" title="Morale — multiplies your attack power (max 150%). Rises slowly in peacetime; drops sharply from lost battles, famine, or nuclear strikes."><span>Morale</span><span class="bar">[${asciiBar(n.morale,150,10)}] ${n.morale}</span></div>`;
+  for(const id of n.generals){
+    const g=CONFIG.generals[id];
+    h+=`<div class="kv" title="${g.tip} Salary ${fmt(g.up)}💰/turn."><span>${g.i} ${g.n} <span class="dim">(${g.title})</span></span><span class="dim">−${fmt(g.up)}💰/t</span></div>`;
+  }
   h+=`<div id="sec-structures" class="sec" title="Your built infrastructure. Each building costs 1 acre of land and produces resources every turn. The Industry × multiplier (from factories) scales ALL building output up to 2×. More factories = every bank, farm, and oil field earns double.">STRUCTURES</div>`;
   for(const k in n.b) h+=`<div class="kv" title="${CONFIG.buildings[k].n}: ${CONFIG.buildings[k].d}. You have ${n.b[k]}."><span>${CONFIG.buildings[k].i} ${CONFIG.buildings[k].n}</span><span>${n.b[k]}</span></div>`;
   h+=`<div class="kv dim" title="Industry multiplier: all building income (gold, oil, food) is multiplied by this factor each turn. Starts at 1.0× with no factories; caps at 2.0× with 300+ industry. Build factories early — they compound everything." style="margin-top:4px"><span>Industry ×</span><span>${industryMult(n).toFixed(2)}</span></div>`;

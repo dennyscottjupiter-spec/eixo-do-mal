@@ -596,6 +596,28 @@
         throw new Error('AI-hired id should have left the shared pool');
     });
 
+    // ── 42 ── HIGH COMMAND section renders one HIRE button per pool candidate ──
+    test('TRAIN tab renders one hireGeneral button per pool candidate', ()=>{
+      reset();
+      X.H.tab('train');
+      const btns=W.document.querySelectorAll('#tabContent [data-a="hireGeneral"]');
+      eq(btns.length, X.G.generalPool.length, 'one HIRE button per pool candidate');
+    });
+
+    // ── 43 ── hiring via the rendered button shrinks the HIGH COMMAND section ──
+    test('hiring through the rendered HIRE button shrinks the candidate list on re-render', ()=>{
+      reset();
+      X.H.tab('train');
+      const before=W.document.querySelectorAll('#tabContent [data-a="hireGeneral"]').length;
+      const id=X.G.generalPool[0];
+      X.H.hireGeneral(id);   // same H dispatch a click or keynav Enter would use
+      const after=W.document.querySelectorAll('#tabContent [data-a="hireGeneral"]').length;
+      eq(after, before-1, 'HIRE button count decreases by 1 after a successful hire');
+      const header=Array.from(W.document.querySelectorAll('#tabContent .sec')).find(el=>el.textContent.includes('HIGH COMMAND'));
+      if(!header || !header.textContent.includes('1/'+X.CONFIG.generalsCfg.maxActive))
+        throw new Error('HIGH COMMAND slots header did not update to 1/'+X.CONFIG.generalsCfg.maxActive);
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');

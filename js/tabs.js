@@ -40,6 +40,32 @@ function renderTabTrain(me){
        `<span class="dim">${fmt(unitGoldCost(me,k))}💰 ${u.f*u.batch}🌾</span>`+
        `<button class="btn" data-a="train" data-p="${k}" title="${tip}" ${(!trainCostOk(me,k)||G.actions<1)?'disabled':''}>TRAIN ×${u.batch}</button></div>`;
   }
+  h+=renderHighCommand(me);
+  return h;
+}
+
+/* HIGH COMMAND — hireable named commanders, drawn from a shared pool the
+   rival AIs also bid on (see aiHireGeneral in ai.js). Rows follow the same
+   .row/.sec/.dim vocabulary as the unit list above — no new CSS needed. */
+function renderHighCommand(me){
+  const GC=CONFIG.generalsCfg;
+  let h=`<div class="sec">🎖 HIGH COMMAND · ${me.generals.length}/${GC.maxActive} slots</div>`;
+  for(const id of me.generals){
+    const g=CONFIG.generals[id];
+    h+=`<div class="kv" title="${g.tip} Salary ${fmt(g.up)}💰/turn."><span>${g.i} <b>${g.n}</b> <span class="dim">(${g.title})</span></span><span class="dim">−${fmt(g.up)}💰/turn</span></div>`;
+  }
+  if(!G.generalPool.length){
+    h+=`<div class="muted">No candidates left — the war consumed them all.</div>`;
+  } else {
+    for(const id of G.generalPool){
+      const g=CONFIG.generals[id];
+      const full=me.generals.length>=GC.maxActive, short=me.res.gold<g.g;
+      const tip=`${g.tip} Costs ${fmt(g.g)} gold + ${fmt(g.up)} gold/turn salary.${full?' HIGH COMMAND is full.':short?' Not enough gold.':''}`;
+      h+=`<div class="row"><span class="grow" title="${tip}">${g.i} <b>${g.n}</b> <span class="dim">(${g.title})</span><br><span class="muted">${g.tip}</span></span>`+
+         `<span class="dim">${fmt(g.g)}💰 +${fmt(g.up)}💰/t</span>`+
+         `<button class="btn" data-a="hireGeneral" data-p="${id}" title="${tip}" ${(full||short||G.actions<1)?'disabled':''}>HIRE</button></div>`;
+    }
+  }
   return h;
 }
 
