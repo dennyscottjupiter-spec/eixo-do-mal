@@ -54,6 +54,21 @@ const CONFIG = {
   warhead: { researchNeeded:50, g:5000, oil:100 },
   diploCost: { ally:300, peace:200 },   // gold cost to send an envoy/bribe
   maxOpsPerTarget: 3,   // max hostile ops (spy + ground assault) against one nation per turn
+  /* HIGH COMMAND — hireable commanders. Each entry uses exactly ONE of the
+     7 bonus keys factions already use (gold/oil/pop/atk/def/spyCost/
+     trainCost), so gBonus() below is just another multiplier in the same
+     chain incomes()/atkPower()/defPower()/unitGoldCost() already apply. */
+  generals: {
+    volkov:   { n:'Gen. Volkov',     title:'General',   i:'🎖️', g:1200, up:60, atk:1.15,      tip:'Ground offensive doctrine — +15% attack power.' },
+    alrashid: { n:'Mar. Al-Rashid',  title:'Marshal',   i:'🎗️', g:1200, up:60, def:1.15,      tip:'Fortification expert — +15% defense power.' },
+    okonkwo:  { n:'Min. Okonkwo',    title:'Minister',  i:'💼', g:900,  up:45, gold:1.10,     tip:'Treasury minister — +10% gold income.' },
+    chen:     { n:'Dir. Chen',       title:'Director',  i:'🕶️', g:700,  up:35, spyCost:0.75,  tip:'Intelligence director — spy missions cost 25% less.' },
+    petrov:   { n:'Cdr. Petrov',     title:'Commander', i:'⚙️', g:800,  up:40, trainCost:0.85,tip:'Conscription expert — combat units cost 15% less to train.' },
+    nkema:    { n:'Cdr. Nkema',      title:'Commodore', i:'🛢️', g:600,  up:30, oil:1.20,      tip:'Petroleum logistics — +20% oil income.' },
+    mendes:   { n:'Dr. Mendes',      title:'Doctor',    i:'⚕️', g:850,  up:42, pop:1.10,      tip:'Public health reform — +10% population growth.' },
+    stavros:  { n:'Gen. Stavros',    title:'General',   i:'🎖️', g:750,  up:38, atk:1.10,      tip:'Cut-rate offensive doctrine — +10% attack power, cheaper commission.' }
+  },
+  generalsCfg: { maxActive:2, poolSize:4, deathOnDefeat:0.15 },
   // AI personality weight profiles. ratio = attack when myPower >= ratio × targetDefense.
   profiles: {
     aggressive:{ build:{barracks:3,oilField:2,farm:1.5,bank:1,factory:1,bunker:.5,lab:.3},
@@ -75,16 +90,16 @@ const CONFIG = {
   ],
   difficulty:{
     easy:   { label:'EASY',    aiStart:0.85, playerBonus:{gold:2500,food:500},
-              coalition:false, atkGrace:10, aiAtk:0.35, aiBudget:5,
+              coalition:false, atkGrace:10, aiAtk:0.35, aiBudget:5, aiHire:0.10,
               blurb:'Forgiving — weak rivals, a head start, no coalition. Learn the ropes.' },
     medium: { label:'MEDIUM',  aiStart:1.0,  playerBonus:null,
-              coalition:5, atkGrace:6,  aiAtk:0.60, aiBudget:6,
+              coalition:5, atkGrace:6,  aiAtk:0.60, aiBudget:6, aiHire:0.25,
               blurb:'Balanced — the classic game. A fair fight.' },
     hard:   { label:'HARD',    aiStart:1.35, playerBonus:null,
-              coalition:4, atkGrace:4,  aiAtk:0.80, aiBudget:7,
+              coalition:4, atkGrace:4,  aiAtk:0.80, aiBudget:7, aiHire:0.40,
               blurb:'Rivals start richer, strike sooner, and gang up faster.' },
     extreme:{ label:'EXTREME', aiStart:1.7,  playerBonus:null,
-              coalition:3, atkGrace:2,  aiAtk:0.95, aiBudget:8,
+              coalition:3, atkGrace:2,  aiAtk:0.95, aiBudget:8, aiHire:0.60,
               blurb:'Brutal — wealthy, relentless rivals and an early coalition.' }
   }
 };
@@ -121,6 +136,13 @@ const UI = { tab:'build', attackTarget:null, difficulty:'medium', broadcast:true
 const H = {};                                    // player action handlers — economy.js + actions.js append to this
 /* Helper: current difficulty config */
 const DCfg=()=>CONFIG.difficulty[G&&G.difficulty||'medium'];
+/* product of a nation's hired generals' multipliers for one bonus key —
+   same multiplicative chain as faction bonuses (fb(n).gold, etc.), so every
+   call site that already does `* (fb(n).key||1)` just adds `* gBonus(n,key)`. */
+const gBonus=(n,key)=>(n.generals||[]).reduce((m,id)=>{
+  const g=CONFIG.generals[id];
+  return g&&g[key]!==undefined ? m*g[key] : m;
+},1);
 
 function newNation(faction,isPlayer,personality){
   return {
@@ -129,7 +151,8 @@ function newNation(faction,isPlayer,personality){
     b:{ oilField:2, farm:3, factory:2, bank:1, barracks:1, bunker:1, lab:0, nuclearFacility:0 },
     army:{ infantry:50, tank:5, jet:0, spy:5, turret:10, marine:0, scud:0, warhead:0 },
     techs:[], morale:100, relations:{}, intel:{}, nukeProg:0,
-    oilShort:false, lastAttackedBy:null, hitThisCycle:0, debt:0, opsThisTurn:{}
+    oilShort:false, lastAttackedBy:null, hitThisCycle:0, debt:0, opsThisTurn:{},
+    generals:[]
   };
 }
 
@@ -141,7 +164,8 @@ function initGame(playerFaction){
     over:false, result:null, streak:0, coalition:false, started:true,
     difficulty: UI.difficulty||'medium', imfRate:0.08, collectsThisTurn:0,
     activeSeat:0,   // multiplayer: which seat's turn it is
-    turnEvents:[], imfStress:0
+    turnEvents:[], imfStress:0,
+    generalPool: shuffle(Object.keys(CONFIG.generals)).slice(0,CONFIG.generalsCfg.poolSize)
   };
   G.nations.push(newNation(playerFaction,true,null));
   others.forEach((f,i)=>G.nations.push(newNation(f,false,persL[i%persL.length])));

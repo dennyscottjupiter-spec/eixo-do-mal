@@ -106,6 +106,7 @@
           MP:     { get(){ return MP; },                           enumerable:true },
           CONFIG: { get(){ return CONFIG; },                       enumerable:true },
           P:      { value(){ return P(); },                        enumerable:true },
+          gBonus: { value(n,key){ return gBonus(n,key); },         enumerable:true },
         }),
         configurable: true
       });
@@ -381,6 +382,53 @@
       X.H.train('infantry');
       if(!X.G.log[0].text.includes('OVER CAPACITY'))
         throw new Error('expected an OVER CAPACITY message, got: '+X.G.log[0].text);
+    });
+
+    // ── 27 ── CONFIG.generals roster uses only the 7 wired bonus keys ──
+    test('CONFIG.generals: every entry uses exactly one wired bonus key', ()=>{
+      const wired=['gold','oil','pop','atk','def','spyCost','trainCost'];
+      for(const id in X.CONFIG.generals){
+        const g=X.CONFIG.generals[id];
+        const keys=Object.keys(g).filter(k=>wired.includes(k));
+        if(keys.length!==1)
+          throw new Error(`general "${id}" should use exactly 1 wired key, has [${keys.join(',')}]`);
+      }
+    });
+
+    // ── 28 ── initGame() seeds a unique, valid generalPool ──
+    test('initGame() seeds a generalPool of unique, valid ids', ()=>{
+      reset();
+      const pool=X.G.generalPool;
+      eq(pool.length, X.CONFIG.generalsCfg.poolSize, 'generalPool.length');
+      eq(new Set(pool).size, pool.length, 'generalPool ids must be unique');
+      for(const id of pool) if(!X.CONFIG.generals[id]) throw new Error('invalid general id in pool: '+id);
+    });
+
+    // ── 29 ── save/load roundtrip preserves generalPool + hired generals ──
+    test('save/load roundtrip preserves generalPool + hired generals', ()=>{
+      reset();
+      const hiredId = X.G.generalPool[0];
+      X.P().generals = [hiredId];
+      X.H.saveGame();
+      const poolBefore = X.G.generalPool.slice();
+      X.G = null;
+      X.H.loadGame();
+      eq(JSON.stringify(X.G.generalPool), JSON.stringify(poolBefore), 'generalPool survives save/load');
+      eq(JSON.stringify(X.P().generals), JSON.stringify([hiredId]), 'hired generals survive save/load');
+    });
+
+    // ── 30 ── legacy save without generals fields loads without throwing ──
+    test('legacy save (pre-generals) loads without throwing  [backward-compat guard]', ()=>{
+      reset();
+      X.H.saveGame();
+      const raw = JSON.parse(W.localStorage.getItem('eixo-save'));
+      delete raw.G.generalPool;
+      raw.G.nations.forEach(n=>{ delete n.generals; });
+      W.localStorage.setItem('eixo-save', JSON.stringify(raw));
+      X.H.loadGame();   // must not throw despite missing fields
+      if(typeof X.gBonus(X.P(),'atk') !== 'number')
+        throw new Error('gBonus() should tolerate a nation with no .generals array');
+      eq(X.gBonus(X.P(),'atk'), 1, 'gBonus defaults to 1 (no-op) when generals is missing/empty');
     });
 
     /* ── summary ─────────────────────────────────────────────── */
