@@ -11,10 +11,15 @@ const KeyNav = { idx: -1, lastScope: null };
 /* Single source of truth for overlay bookkeeping — was copy-pasted across
    6 call sites (closeOverlay, loadGame, the Esc handler, renderOver,
    renderStats, renderMenu/Help/Keys/FirstMoves). Adding a new dismissable
-   overlay now means editing DISMISSABLE_OVERLAYS once, not 6 places. */
-const DISMISSABLE_OVERLAYS=['lobbyOverlay','broadcastOverlay','statsOverlay',
+   overlay now means editing DISMISSABLE_OVERLAYS once, not 6 places.
+   broadcastOverlay is NOT dismissable here — like blastOverlay/attackOverlay/
+   bootOverlay it self-manages its own capture-phase Esc/Enter (playBroadcast
+   in render.js), so escBack() (screens.js) never needs to touch it. It still
+   counts toward keyboard scope priority (OVERLAY_PRIORITY) while open. */
+const DISMISSABLE_OVERLAYS=['lobbyOverlay','statsOverlay',
   'firstMovesOverlay','keysOverlay','helpOverlay','menuOverlay'];
-const OVERLAY_PRIORITY=[...DISMISSABLE_OVERLAYS,'overOverlay','factionOverlay'];
+const OVERLAY_PRIORITY=['lobbyOverlay','broadcastOverlay','statsOverlay',
+  'firstMovesOverlay','keysOverlay','helpOverlay','menuOverlay','overOverlay','factionOverlay'];
 
 /* id of the topmost open overlay (keyboard-scope priority order), or null */
 function topOverlay(){

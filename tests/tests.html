@@ -113,6 +113,12 @@
     W.document.head.appendChild(bridge);
     X = W._X;
 
+    // Flush the BIOS/DOS boot-intro overlay once — it owns a capture-phase
+    // keydown listener that stops propagation on ANY key until dismissed,
+    // which would otherwise swallow every synthetic KeyboardEvent this suite
+    // dispatches (tests run well inside the ~2s boot animation window).
+    W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', {key:'x', bubbles:true, cancelable:true}));
+
     // ── 1 ── afterAction() recursion regression ──────────────────
     test('afterAction() runs without throw  [regression: hoisting = infinite recursion]', ()=>{
       reset();
@@ -288,6 +294,11 @@
       const el = W.document.getElementById('attackOverlay');
       if(!el.classList.contains('show')) throw new Error('#attackOverlay did not get the .show class');
     });
+    // showAttackResult() registers its own capture-phase Escape/Enter keydown
+    // listener and only self-removes after a real 3.5s timeout or a click —
+    // dismiss it immediately so it doesn't swallow later tests' synthetic
+    // KeyboardEvents (this suite runs in milliseconds, never waiting 3.5s).
+    W.document.getElementById('attackOverlay').click();
 
     // ── 19a ── endTurn() silently autosaves  [DOS continue-prompt feature] ──
     test('endTurn() silently writes the eixo-save slot to localStorage', ()=>{
@@ -399,6 +410,44 @@
         throw new Error('selected fcard background is transparent — highlight invisible');
       if(cs.color === cs.backgroundColor)
         throw new Error('selected fcard text color matches its background — invisible text');
+    });
+
+    // ── 28 ── Esc closes exactly one level (overlay first) + flashes a banner ──
+    test('Escape closes exactly one level — topmost overlay first, with a hintbar banner', ()=>{
+      reset();
+      X.UI.view = 'log';
+      X.H.help(); // opens helpOverlay directly (bypasses full render())
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+      const helpHidden = W.document.getElementById('helpOverlay').classList.contains('hidden');
+      if(!helpHidden) throw new Error('helpOverlay still open after Escape');
+      eq(X.UI.view, 'log', 'UI.view must NOT change on the same Escape press that closed an overlay');
+      const hint = W.document.getElementById('hintbar').innerHTML;
+      if(!hint.includes('CLOSED')) throw new Error('hintbar did not flash a CLOSED banner: '+hint);
+    });
+
+    // ── 29 ── Esc backs out of attack-detail (previously did nothing here) ──
+    test('Escape backs out of attack-detail to the target list  [regression: Esc did nothing here]', ()=>{
+      reset();
+      const rival = firstRival();
+      X.UI.tab = 'attack'; X.UI.attackTarget = rival.id;
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+      if(X.UI.attackTarget !== null) throw new Error('attackTarget should be cleared by Escape, got '+X.UI.attackTarget);
+    });
+
+    // ── 30 ── Esc mid-broadcast dismisses the reel AND resolves the turn ──
+    test('Escape mid-broadcast dismisses the reel and still resolves the turn  [regression: reel timers never called done()]', ()=>{
+      reset();
+      X.UI.broadcast = true;
+      W.localStorage.removeItem('eixo-save');
+      const t0 = X.G.turn;
+      W.endTurn();
+      const bc = W.document.getElementById('broadcastOverlay');
+      if(bc.classList.contains('hidden')) throw new Error('broadcastOverlay never opened — test setup invalid');
+      W.document.body.dispatchEvent(new W.KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+      if(!bc.classList.contains('hidden')) throw new Error('broadcastOverlay still open after Escape mid-reel');
+      eq(X.G.turn, t0+1, 'G.turn advanced — endTurnResolve() ran');
+      const raw = W.localStorage.getItem('eixo-save');
+      if(!raw) throw new Error('eixo-save was not written — done()/silentSave() never ran');
     });
 
     /* ── summary ─────────────────────────────────────────────── */

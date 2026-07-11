@@ -82,6 +82,12 @@ function playBroadcast(lines, done){
 <button class="bc-skip" id="bc-skip">SKIP ▸</button>
 </div>`;
   el.classList.remove('hidden');
+  // Esc/Enter own the reel from the very first headline — same affordance the
+  // SKIP button already offers by click. Previously this only bound after the
+  // last headline, so Esc mid-reel fell through to the global handler and
+  // left the reel's timers running (done() — and its checkAll/silentSave —
+  // never fired).
+  document.addEventListener('keydown', onKey, true);
 
   const body=$('bc-body');
   $('bc-skip').addEventListener('click', dismiss);
@@ -102,7 +108,6 @@ function playBroadcast(lines, done){
         timers.push(setTimeout(()=>{
           cur && cur.classList.replace('active','done');
           const b=$('bc-skip'); if(b) b.textContent='CONTINUE ▸  (Enter)';
-          document.addEventListener('keydown', onKey, true); // capture phase owns Enter
         }, DELAY));
       }
     }, i*DELAY));
@@ -139,6 +144,17 @@ function renderHintbar(){
   const nav='1-7 TABS  L LOG  R RANK  M MENU';
   const act='SPC COLLECT  X EXPLORE  ENTER END TURN';
   el.innerHTML=`<b>${nav}</b> · ${act} · ESC BACK`;
+}
+
+/* flashHint — briefly replaces the hintbar with a one-line banner (e.g. what
+   Esc just closed), then reverts to the normal hint text. Reuses the existing
+   16px row — zero layout shift on the fixed 640×400 canvas. */
+function flashHint(msg){
+  const el=$('hintbar');
+  if(!el) return;
+  clearTimeout(flashHint._t);
+  el.innerHTML=`<b>${esc(msg)}</b>`;
+  flashHint._t=setTimeout(renderHintbar,1500);
 }
 
 function renderDefcon(){

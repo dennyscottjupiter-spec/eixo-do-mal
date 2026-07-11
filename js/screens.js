@@ -363,6 +363,35 @@ function playBootIntro(cb){
   step();
 }
 
+/* ---------- Esc — always exits exactly ONE level per press ----------
+   DOS-menu convention: topmost open overlay first, then the attack-detail
+   view, then LOG/RANK back to tabs. Each level flashes a hintbar banner
+   naming what it closed, so Esc always visibly "does" something instead of
+   silently closing everything at once (or nothing, in attack-detail). */
+const OVERLAY_LABEL={
+  menuOverlay:'MENU', helpOverlay:'HOW TO PLAY', keysOverlay:'KEYBOARD SHORTCUTS',
+  firstMovesOverlay:'FIRST MOVES', statsOverlay:'STATISTICS', lobbyOverlay:'MULTIPLAYER LOBBY'
+};
+function escBack(){
+  const id=DISMISSABLE_OVERLAYS.find(id=>{ const el=$(id); return el&&!el.classList.contains('hidden'); });
+  if(id){
+    $(id).classList.add('hidden');
+    knReset(); render();
+    flashHint(`◂ ESC — CLOSED: ${OVERLAY_LABEL[id]||id}`);
+    return;
+  }
+  if(UI.attackTarget){
+    H.back();
+    flashHint('◂ ESC — BACK TO TARGET LIST');
+    return;
+  }
+  if(UI.view!=='tabs'){
+    UI.view='tabs'; knReset(); render();
+    flashHint('◂ ESC — BACK TO COMMAND');
+    return;
+  }
+}
+
 /* =====================================================================
    Wiring — one delegated click listener + keyboard shortcuts
    ===================================================================== */
@@ -392,9 +421,7 @@ document.addEventListener('keydown',e=>{
   }
 
   if(e.key==='Escape'){
-    const anyOpen=!!topOverlay();
-    hideOverlays();
-    if(!anyOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
+    escBack();
     return;
   }
 
