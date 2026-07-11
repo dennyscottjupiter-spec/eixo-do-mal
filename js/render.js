@@ -7,6 +7,17 @@ const $=id=>document.getElementById(id);
 const REL_ICON={war:'⚔',alliance:'✦',vassal:'♟',master:'⛓',peace:'·'};
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
+/* short human-readable trait for a general, derived from its single bonus key */
+const GEN_LABEL={gold:'gold income',oil:'oil output',pop:'pop growth',atk:'attack',def:'defence',spyCost:'spy cost',trainCost:'training cost'};
+function genTrait(id){
+  const g=CONFIG.generals[id]; if(!g) return '';
+  for(const k in GEN_LABEL){ if(g[k]!==undefined){
+    const pct=Math.round(Math.abs(1-g[k])*100);
+    return `${g[k]<1?'−':'+'}${pct}% ${GEN_LABEL[k]}`;
+  }}
+  return '';
+}
+
 /* Full-screen nuclear blast image — shown on any deployNuke() call */
 function showBlast(){
   const el=$('blastOverlay');
@@ -204,6 +215,12 @@ function renderDetail(){
   h+=`<div class="kv dim" title="Current / maximum troop count. Barracks raise the cap by 100 each. When full you cannot train more infantry, tanks, or jets — build more Barracks first."><span>Capacity</span><span>${fmt(troopCnt(n))}/${fmt(troopCap(n))}</span></div>`;
   h+=`<div class="kv dim" title="Your attack power (infantry + tanks×4 + jets×6, scaled by morale/oil/tech) vs your defense power (same units + turrets×4 + bunker bonus, scaled by faction). Higher attack wins assaults; higher defense repels them."><span>Atk / Def</span><span>${fmt(atkPower(n,n.army))} / ${fmt(defPower(n))}</span></div>`;
   h+=`<div class="kv dim" title="Morale — multiplies your attack power (max 150%). Rises slowly in peacetime; drops sharply from lost battles, famine, or nuclear strikes."><span>Morale</span><span class="bar">[${asciiBar(n.morale,150,10)}] ${n.morale}</span></div>`;
+  if((n.generals||[]).length){
+    h+=`<div class="sec" title="Your hired commanders. Each grants a passive bonus while they serve, draws a salary every turn, and can be killed if you lose a battle. Hire more in the TRAIN tab.">HIGH COMMAND</div>`;
+    for(const id of n.generals){ const g=CONFIG.generals[id];
+      h+=`<div class="kv" title="${g.tip}"><span>${g.icon} ${g.n}</span><span class="dim">${genTrait(id)}</span></div>`;
+    }
+  }
   h+=`<div id="sec-structures" class="sec" title="Your built infrastructure. Each building costs 1 acre of land and produces resources every turn. The Industry × multiplier (from factories) scales ALL building output up to 2×. More factories = every bank, farm, and oil field earns double.">STRUCTURES</div>`;
   for(const k in n.b) h+=`<div class="kv" title="${CONFIG.buildings[k].n}: ${CONFIG.buildings[k].d}. You have ${n.b[k]}."><span>${CONFIG.buildings[k].i} ${CONFIG.buildings[k].n}</span><span>${n.b[k]}</span></div>`;
   h+=`<div class="kv dim" title="Industry multiplier: all building income (gold, oil, food) is multiplied by this factor each turn. Starts at 1.0× with no factories; caps at 2.0× with 300+ industry. Build factories early — they compound everything." style="margin-top:4px"><span>Industry ×</span><span>${industryMult(n).toFixed(2)}</span></div>`;

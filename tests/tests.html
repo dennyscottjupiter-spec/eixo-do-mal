@@ -607,6 +607,27 @@
       } finally { W.Math.random=real; }
     });
 
+    // ── 43 ── [#12] TRAIN tab renders a HIRE button per pool candidate ──
+    test('[#12] TRAIN tab HIGH COMMAND: one HIRE button per pool candidate, updates on hire', ()=>{
+      reset();
+      const me=X.P(); me.generals=[]; me.res.gold=999999;
+      X.UI.tab='train'; X.G.actions=X.CONFIG.actionsPerTurn;
+      W.render();
+      const count=()=>W.document.querySelectorAll('#tabContent [data-a="hireGeneral"]').length;
+      const tc=()=>W.document.getElementById('tabContent').textContent;
+      const pool0=X.G.generalPool.length, max=X.CONFIG.generalsCfg.maxActive;
+      eq(count(), pool0, 'one HIRE button per pool candidate');
+      if(!tc().includes(`0/${max} slots`)) throw new Error('slots header not 0/max before hiring');
+      // hire through the same H handler a click/keynav would use
+      X.H.hireGeneral(X.G.generalPool[0]);
+      X.UI.tab='train'; W.render();
+      eq(count(), pool0-1, 'HIRE button count dropped after hiring');
+      if(!tc().includes(`1/${max} slots`)) throw new Error('slots header did not update to 1/max');
+      // the hired general now shows in the RANK detail panel (renderDetail ran without throwing)
+      if(!W.document.getElementById('detail').textContent.includes('HIGH COMMAND'))
+        throw new Error('hired general not listed under ARMED FORCES / HIGH COMMAND');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');

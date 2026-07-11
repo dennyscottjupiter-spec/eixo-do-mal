@@ -40,6 +40,22 @@ function renderTabTrain(me){
        `<span class="dim">${fmt(unitGoldCost(me,k))}💰 ${u.f*u.batch}🌾</span>`+
        `<button class="btn" data-a="train" data-p="${k}" title="${tip}" ${(!trainCostOk(me,k)||G.actions<1)?'disabled':''}>TRAIN ×${u.batch}</button></div>`;
   }
+  // ---- HIGH COMMAND: hire named generals from the shared scarcity pool ----
+  const gc=CONFIG.generalsCfg, hired=me.generals||[], pool=G.generalPool||[];
+  h+=`<div class="sec">HIGH COMMAND · ${hired.length}/${gc.maxActive} slots · shared pool</div>`;
+  for(const id of hired){
+    const g=CONFIG.generals[id];
+    h+=`<div class="row"><span class="grow" title="${g.tip}">${g.icon} <b>${g.n}</b> <span class="dim">${g.title}</span><br><span class="muted">${genTrait(id)} · salary ${fmt(g.up)}💰/turn</span></span><span class="g">SERVING</span></div>`;
+  }
+  const slotsFull=hired.length>=gc.maxActive;
+  for(const id of pool){
+    const g=CONFIG.generals[id], afford=me.res.gold>=g.g, dis=slotsFull||!afford||G.actions<1;
+    const why=slotsFull?' — HIGH COMMAND is full':afford?'':' — not enough gold';
+    const tip=`Hire ${g.n} (${g.title}) — ${fmt(g.g)} gold up front + ${fmt(g.up)} gold/turn salary. ${g.tip}${why}`;
+    h+=`<div class="row"><span class="grow" title="${tip}">${g.icon} <b>${g.n}</b> <span class="dim">${g.title}</span><br><span class="muted">${genTrait(id)} · ${fmt(g.g)}💰 hire · ${fmt(g.up)}💰/turn</span></span>`+
+       `<button class="btn cy" data-a="hireGeneral" data-p="${id}" title="${tip}" ${dis?'disabled':''}>HIRE</button></div>`;
+  }
+  if(!pool.length) h+=`<div class="muted">No commanders left — you and your rivals have drained the pool.</div>`;
   return h;
 }
 
