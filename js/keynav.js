@@ -74,11 +74,30 @@ function knSync(){
   items[KeyNav.idx].classList.add('sel');
 }
 
-function knMove(delta){
+/* vertical=true for Up/Down: inside a .fgrid (faction select), jump a whole
+   row (± column count) instead of ±1 — reaching row 4 of the 3-column grid
+   took ~12 presses before. Only takes the jump if the landing index is
+   still a sibling card in the SAME .fgrid; otherwise falls back to the
+   plain ±1 linear step (existing wrap-at-the-edges behavior, unchanged for
+   Left/Right and for every non-grid screen). */
+function knMove(delta,vertical){
   const items=knCollect();
   if(!items.length){ KeyNav.idx=-1; return; }
   knClearSel(items);
-  KeyNav.idx = KeyNav.idx<0 ? (delta>0?0:items.length-1) : (KeyNav.idx+delta+items.length)%items.length;
+  if(KeyNav.idx<0){
+    KeyNav.idx = delta>0?0:items.length-1;
+  } else {
+    let next=KeyNav.idx+delta;
+    if(vertical){
+      const grid=items[KeyNav.idx].closest('.fgrid');
+      if(grid){
+        const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length||1;
+        const jump=KeyNav.idx+delta*cols;
+        if(jump>=0 && jump<items.length && items[jump].closest('.fgrid')===grid) next=jump;
+      }
+    }
+    KeyNav.idx=(next+items.length)%items.length;
+  }
   const el=items[KeyNav.idx];
   el.classList.add('sel');
   el.scrollIntoView({block:'nearest'});
@@ -96,9 +115,12 @@ function knActivate(){
 }
 
 document.addEventListener('keydown', e=>{
-  if(e.repeat) return;
+  const isArrow=e.key==='ArrowDown'||e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowLeft';
+  if(e.repeat && !isArrow) return;   // arrows allow hold-to-scroll; every other key keeps the repeat guard
   const tag=(e.target&&e.target.tagName)||'';
   if(tag==='INPUT'||tag==='TEXTAREA') return;
-  if(e.key==='ArrowDown'||e.key==='ArrowRight'){ e.preventDefault(); knMove(1); }
-  else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){ e.preventDefault(); knMove(-1); }
+  if(e.key==='ArrowDown'){ e.preventDefault(); knMove(1,true); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); knMove(-1,true); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); knMove(1,false); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); knMove(-1,false); }
 });

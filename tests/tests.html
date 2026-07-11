@@ -450,6 +450,34 @@
       if(!raw) throw new Error('eixo-save was not written — done()/silentSave() never ran');
     });
 
+    // ── 31 ── grid-aware Down jumps a full row in the faction grid ──
+    test('grid-aware Down jumps a full row in the faction grid  [regression: was ±1 only, ~12 presses to row 4]', ()=>{
+      X.G = null;
+      W.render();
+      W.knReset();
+      let selEl = null;
+      for(let i=0; i<50 && !selEl; i++){
+        W.knMove(1);   // linear nav — same path test 27 uses to reach the first .fcard
+        selEl = W.document.querySelector('.fcard.sel');
+      }
+      if(!selEl) throw new Error('never reached a .fcard via linear arrow nav');
+      const cards = Array.from(W.document.querySelectorAll('.fgrid .fcard'));
+      const startIdx = cards.indexOf(selEl);
+      eq(startIdx, 0, 'setup: should land on the first faction card (Iran)');
+
+      W.knMove(1, true);   // ArrowDown — should jump one full grid row (3 cols), not +1
+      const afterDown = W.document.querySelector('.fcard.sel');
+      eq(cards.indexOf(afterDown), 3, 'Down should land 3 cards later (row 2, same column), not 1');
+
+      W.knMove(1, true); W.knMove(1, true);   // two more Downs — row 3, then row 4
+      const row4 = W.document.querySelector('.fcard.sel');
+      eq(cards.indexOf(row4), 9, 'three grid-Downs from row 1 should reach row 4, same column');
+
+      W.knMove(-1, true);   // ArrowUp back up one row
+      const backUp = W.document.querySelector('.fcard.sel');
+      eq(cards.indexOf(backUp), 6, 'Up should jump back one full row (row 3), not 1');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
