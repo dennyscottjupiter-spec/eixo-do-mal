@@ -287,6 +287,9 @@
       W.showAttackResult('ground', {win:true, attLoss:1, defLoss:2, loot:3, land:4, razed:[]});
       const el = W.document.getElementById('attackOverlay');
       if(!el.classList.contains('show')) throw new Error('#attackOverlay did not get the .show class');
+      // clean up: dismiss so its 3.5s capture-phase Esc listener doesn't leak and
+      // swallow the Escape dispatched by later tests (#6 layered-Esc cases).
+      W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape'}));
     });
 
     // ── 19a ── endTurn() silently autosaves  [DOS continue-prompt feature] ──
@@ -394,6 +397,44 @@
       if(bg==='transparent' || bg==='rgba(0, 0, 0, 0)')
         throw new Error('selected .fcard background is transparent — highlight invisible: '+bg);
       if(cs.color===bg) throw new Error('selected .fcard text color equals its background — text invisible');
+    });
+
+    // ── 28 ── [#6] Esc closes only the top overlay, view unchanged ──────
+    test('[#6] Esc closes only the topmost overlay + leaves UI.view unchanged', ()=>{
+      reset();
+      X.UI.view='log'; W.render();
+      X.H.help();   // open helpOverlay
+      if(W.document.getElementById('helpOverlay').classList.contains('hidden'))
+        throw new Error('helpOverlay failed to open');
+      W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape'}));
+      if(!W.document.getElementById('helpOverlay').classList.contains('hidden'))
+        throw new Error('Esc did not close helpOverlay');
+      eq(X.UI.view,'log','UI.view unchanged after closing an overlay');
+    });
+
+    // ── 29 ── [#6] Esc from attack detail returns to the target list ─────
+    test('[#6] Esc in attack detail clears UI.attackTarget (back to target list)', ()=>{
+      reset();
+      W.hideOverlays();                 // ensure no stray overlay steals the first Esc level
+      const rival=firstRival();
+      X.UI.tab='attack'; X.UI.view='tabs'; X.UI.attackTarget=rival.id; W.render();
+      W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape'}));
+      eq(X.UI.attackTarget,null,'UI.attackTarget after Esc');
+    });
+
+    // ── 30 ── [#6] Esc mid-reel dismisses AND completes the turn ─────────
+    test('[#6] Esc mid-broadcast dismisses reel + runs checkAll/silentSave, turn not lost', ()=>{
+      reset();
+      W.localStorage.removeItem('eixo-save');
+      X.UI.broadcast=true;              // force the broadcast-reel path
+      const t0=X.G.turn;
+      W.endTurn();                      // resolves the turn synchronously, then opens the reel
+      const reel=W.document.getElementById('broadcastOverlay');
+      if(reel.classList.contains('hidden')) throw new Error('broadcast reel did not open');
+      W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape'}));
+      if(!reel.classList.contains('hidden')) throw new Error('Esc did not dismiss the reel');
+      eq(X.G.turn, t0+1, 'G.turn advanced (turn resolution not lost)');
+      if(!W.localStorage.getItem('eixo-save')) throw new Error('silentSave did not fire on reel dismiss');
     });
 
     /* ── summary ─────────────────────────────────────────────── */

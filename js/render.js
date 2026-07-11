@@ -82,6 +82,11 @@ function playBroadcast(lines, done){
 <button class="bc-skip" id="bc-skip">SKIP ▸</button>
 </div>`;
   el.classList.remove('hidden');
+  // register the capture-phase Esc/Enter dismiss at reel START, not after the last
+  // headline — otherwise a mid-reel Esc falls through to the global handler, hides
+  // the overlay, and leaks the running timers so done() (checkAll+silentSave) never
+  // fires. Owning the key from the first frame guarantees a clean dismiss.
+  document.addEventListener('keydown', onKey, true);
 
   const body=$('bc-body');
   $('bc-skip').addEventListener('click', dismiss);
@@ -102,7 +107,7 @@ function playBroadcast(lines, done){
         timers.push(setTimeout(()=>{
           cur && cur.classList.replace('active','done');
           const b=$('bc-skip'); if(b) b.textContent='CONTINUE ▸  (Enter)';
-          document.addEventListener('keydown', onKey, true); // capture phase owns Enter
+          // (Esc/Enter listener already registered at reel start)
         }, DELAY));
       }
     }, i*DELAY));
@@ -139,6 +144,16 @@ function renderHintbar(){
   const nav='1-7 TABS  L LOG  R RANK  M MENU';
   const act='SPC COLLECT  X EXPLORE  ENTER END TURN';
   el.innerHTML=`<b>${nav}</b> · ${act} · ESC BACK`;
+}
+
+/* flashHint — briefly flash a message in the hintbar row (~1.5s), then revert.
+   Reuses the existing fixed-height nowrap row so there is zero layout shift. */
+function flashHint(msg){
+  const el=$('hintbar');
+  if(!el) return;
+  clearTimeout(flashHint._t);
+  el.innerHTML=`<b>${esc(msg)}</b>`;
+  flashHint._t=setTimeout(()=>{ if(G&&G.started) renderHintbar(); }, 1500);
 }
 
 function renderDefcon(){

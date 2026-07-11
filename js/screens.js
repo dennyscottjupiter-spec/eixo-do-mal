@@ -363,6 +363,29 @@ function playBootIntro(cb){
   step();
 }
 
+/* Layered Esc — exit exactly ONE level per press, DOS-menu style, with a brief
+   hintbar banner as feedback. The broadcast reel owns its own capture-phase Esc
+   (see playBroadcast) so it never reaches here. */
+function escBack(){
+  const top=topOverlay();
+  if(top){                                   // (1) close only the topmost overlay
+    $(top).classList.add('hidden');
+    knReset(); render();
+    flashHint(`ESC — CLOSED: ${top.replace('Overlay','').toUpperCase()}`);
+    return;
+  }
+  if(UI.attackTarget){                        // (2) attack detail → back to target list
+    UI.attackTarget=null; knReset(); render();
+    flashHint('ESC — BACK TO TARGET LIST');
+    return;
+  }
+  if(UI.view!=='tabs'){                        // (3) LOG/RANK view → back to tabs
+    UI.view='tabs'; knReset(); render();
+    flashHint('ESC — BACK TO TABS');
+    return;
+  }
+}
+
 /* =====================================================================
    Wiring — one delegated click listener + keyboard shortcuts
    ===================================================================== */
@@ -391,12 +414,7 @@ document.addEventListener('keydown',e=>{
     render();
   }
 
-  if(e.key==='Escape'){
-    const wasOpen=topOverlay();
-    hideOverlays();
-    if(!wasOpen&&UI.view!=='tabs'){ UI.view='tabs'; render(); }
-    return;
-  }
+  if(e.key==='Escape'){ escBack(); return; }
 
   if(e.key==='Enter'&&!e.repeat){
     const tag=(e.target&&e.target.tagName)||'';
