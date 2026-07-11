@@ -437,6 +437,24 @@
       if(!W.localStorage.getItem('eixo-save')) throw new Error('silentSave did not fire on reel dismiss');
     });
 
+    // ── 31 ── [#7] ArrowDown jumps a whole grid row on the faction grid ──
+    test('[#7] ArrowDown on a faction card jumps one grid row (3), not 1', ()=>{
+      X.G=null; W.render();     // faction-select overlay
+      const items=()=>Array.from(W.document.getElementById('factionOverlay')
+        .querySelectorAll('[data-a]')).filter(el=>!el.disabled && el.offsetParent!==null);
+      const all=items();
+      const firstCardIdx=all.findIndex(el=>el.classList.contains('fcard'));
+      if(firstCardIdx<0) throw new Error('no faction cards found in the grid');
+      // arrow-navigate down to the first faction card
+      let ok=false;
+      for(let i=0;i<80 && !ok;i++){ W.knMove(1,false); ok=all[firstCardIdx].classList.contains('sel'); }
+      if(!ok) throw new Error('could not land keynav on the first faction card');
+      // one ArrowDown should move a full row (3 columns) down, not a single step
+      W.document.dispatchEvent(new W.KeyboardEvent('keydown',{key:'ArrowDown'}));
+      const selNow=items().findIndex(el=>el.classList.contains('sel'));
+      eq(selNow, firstCardIdx+3, 'sel index after ArrowDown (one grid row down)');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
