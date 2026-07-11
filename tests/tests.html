@@ -541,6 +541,61 @@
       eq(X.G.actions, a0, 'no action consumed on the rejected second attempt');
     });
 
+    // ── 38 ── aiHireGeneral(): forced success hires from the shared pool ──
+    test('aiHireGeneral(): hires when aiHire is forced to 1.0 (always succeed)', ()=>{
+      reset();
+      const rival=firstRival();
+      rival.res.gold=99999;
+      const orig=X.CONFIG.difficulty[X.G.difficulty].aiHire;
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=1;
+      const poolBefore=X.G.generalPool.length;
+      const hired=W.aiHireGeneral(rival);
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=orig;
+      if(!hired) throw new Error('expected aiHireGeneral to succeed with aiHire=1 and ample gold');
+      eq(rival.generals.length, 1, 'rival.generals.length');
+      eq(X.G.generalPool.length, poolBefore-1, 'pool shrank by exactly 1');
+    });
+
+    // ── 39 ── aiHireGeneral(): never exceeds maxActive even called repeatedly ──
+    test('aiHireGeneral(): never exceeds generalsCfg.maxActive slots', ()=>{
+      reset();
+      const rival=firstRival();
+      rival.res.gold=99999;
+      const orig=X.CONFIG.difficulty[X.G.difficulty].aiHire;
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=1;
+      for(let i=0;i<10;i++) W.aiHireGeneral(rival);
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=orig;
+      if(rival.generals.length>X.CONFIG.generalsCfg.maxActive)
+        throw new Error('exceeded maxActive: '+rival.generals.length);
+      eq(rival.generals.length, X.CONFIG.generalsCfg.maxActive, 'fills exactly maxActive slots given ample gold + forced success');
+    });
+
+    // ── 40 ── aiHireGeneral(): never hires when aiHire is forced to 0 ──
+    test('aiHireGeneral(): never hires when aiHire is forced to 0.0 (always fail)', ()=>{
+      reset();
+      const rival=firstRival();
+      rival.res.gold=99999;
+      const orig=X.CONFIG.difficulty[X.G.difficulty].aiHire;
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=0;
+      const hired=W.aiHireGeneral(rival);
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=orig;
+      if(hired) throw new Error('should not have hired with aiHire=0');
+      eq(rival.generals.length, 0, 'no general hired');
+    });
+
+    // ── 41 ── AI-hired ids leave the shared pool (true scarcity race) ──
+    test('AI-hired general leaves the shared G.generalPool for everyone', ()=>{
+      reset();
+      const rival=firstRival();
+      rival.res.gold=99999;
+      const orig=X.CONFIG.difficulty[X.G.difficulty].aiHire;
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=1;
+      W.aiHireGeneral(rival);
+      X.CONFIG.difficulty[X.G.difficulty].aiHire=orig;
+      if(X.G.generalPool.includes(rival.generals[0]))
+        throw new Error('AI-hired id should have left the shared pool');
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');

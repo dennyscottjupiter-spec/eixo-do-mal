@@ -104,6 +104,22 @@ function aiNukeStep(n){
   }
   return false;
 }
+/* HIGH COMMAND scarcity race — AI competes with the player for G.generalPool
+   via the same doHireGeneral(n,id) mutation the player's H.hireGeneral uses. */
+function aiHireGeneral(n){
+  if(!G.generalPool.length || n.generals.length>=CONFIG.generalsCfg.maxActive) return false;
+  const cheapest=Math.min(...G.generalPool.map(id=>CONFIG.generals[id].g));
+  if(n.res.gold < cheapest*2) return false;   // keep a cash buffer, don't hire down to zero
+  if(!chance(DCfg().aiHire)) return false;
+  const affordable=G.generalPool.filter(id=>hireGeneralOk(n,id));
+  if(!affordable.length) return false;
+  const best=affordable.sort((a,b)=>CONFIG.generals[b].g-CONFIG.generals[a].g)[0];
+  if(doHireGeneral(n,best)){
+    log('intel',`📡 Intel: ${nm(n)} has appointed ${CONFIG.generals[best].n} to High Command.`);
+    return true;
+  }
+  return false;
+}
 function aiDiplomacy(n){
   // anti-player coalition: kicks in if you've been #1 for 5+ straight turns
   if(G.coalition && rel(n,P())!=='war' && rel(n,P())!=='vassal' && chance(0.30)){
@@ -144,6 +160,7 @@ function aiMacro(n){
     if(n.res.food < up.food*2 && inc.food-up.food<0 && doBuild(n,'farm')) continue;
     if(G.turn>30 && chance(0.35) && aiNukeStep(n)) continue;
     if(chance(0.20) && aiResearch(n)) continue;
+    if(chance(0.15) && aiHireGeneral(n)) continue;
     if(chance(CONFIG.profiles[n.personality].spy) && aiSpy(n)) continue;
     if(chance(0.5) ? (aiBuildWeighted(n)||aiTrainWeighted(n)) : (aiTrainWeighted(n)||aiBuildWeighted(n))) continue;
     n.res.gold += Math.floor(n.res.pop*0.12);
