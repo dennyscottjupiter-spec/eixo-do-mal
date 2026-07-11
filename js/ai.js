@@ -134,6 +134,22 @@ function aiDiplomacy(n){
     log('diplo',`${nm(n)} unilaterally sued for peace with you, fearing annihilation.`);
   }
 }
+/* HIGH COMMAND — rival AIs race the player for the shared, finite general pool.
+   Probability comes entirely from DCfg().aiHire (no hardcoded threshold here);
+   the 2× war-chest gate just keeps the AI from going broke on a commander. */
+function aiHireStep(n){
+  if(!(G.generalPool&&G.generalPool.length)) return false;
+  if((n.generals||[]).length>=CONFIG.generalsCfg.maxActive) return false;
+  const avail=G.generalPool.filter(id=>n.res.gold>=CONFIG.generals[id].g);
+  if(!avail.length) return false;
+  const cheapest=avail.reduce((a,b)=>CONFIG.generals[a].g<=CONFIG.generals[b].g?a:b);
+  if(n.res.gold <= CONFIG.generals[cheapest].g*2) return false;   // keep a war chest
+  if(!chance(DCfg().aiHire)) return false;
+  const best=avail.reduce((a,b)=>CONFIG.generals[a].g>=CONFIG.generals[b].g?a:b);  // strongest affordable
+  doHireGeneral(n,best);
+  log('intel',`📡 Intel: ${nm(n)} has appointed ${CONFIG.generals[best].n} ("${CONFIG.generals[best].title}") to their high command.`);
+  return true;
+}
 /* macro-turn: each AI gets a budget of decisions at end of turn (scales with difficulty) */
 function aiMacro(n){
   const dc=DCfg();
@@ -150,4 +166,5 @@ function aiMacro(n){
   }
   if(n.alive && !G.over && chance(dc.aiAtk)) aiConsiderAttack(n);
   if(n.alive && !G.over) aiDiplomacy(n);
+  if(n.alive && !G.over) aiHireStep(n);   // last, so a fresh hire can't be lost to this turn's own battle
 }

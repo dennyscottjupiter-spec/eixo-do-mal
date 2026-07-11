@@ -578,6 +578,35 @@
       eq(X.G.actions, a0, 'not-in-pool: 0 actions'); if(me.generals.includes(notInPool)) throw new Error('hired a general not in the pool');
     });
 
+    // ── 41 ── [#11] AI hires from the shared pool on a successful roll ───
+    test('[#11] AI hires from the pool on success, capped at maxActive, id leaves pool', ()=>{
+      reset();
+      const real=W.Math.random; W.Math.random=()=>0;   // force every chance() true
+      try{
+        const ai=firstRival(); ai.res.gold=99999; ai.generals=[];
+        const pool0=X.G.generalPool.length;
+        W.aiMacro(ai);
+        if(ai.generals.length<1) throw new Error('AI did not hire on a guaranteed-success roll');
+        if(ai.generals.length>X.CONFIG.generalsCfg.maxActive) throw new Error('AI exceeded maxActive');
+        if(!(X.G.generalPool.length<pool0)) throw new Error('shared pool did not shrink after AI hire');
+        for(const id of ai.generals) if(X.G.generalPool.includes(id)) throw new Error('hired general still in the shared pool');
+      } finally { W.Math.random=real; }
+    });
+
+    // ── 42 ── [#11] AI never hires when the roll fails, even on EXTREME ──
+    test('[#11] AI never hires when the aiHire roll fails, even on EXTREME', ()=>{
+      reset();
+      X.G.difficulty='extreme';
+      const real=W.Math.random; W.Math.random=()=>0.999;  // chance(p<1) always false
+      try{
+        const ai=firstRival(); ai.res.gold=99999; ai.generals=[];
+        const g0=ai.generals.length, pool0=X.G.generalPool.length;
+        W.aiMacro(ai);
+        eq(ai.generals.length, g0, 'no hire when the roll fails');
+        eq(X.G.generalPool.length, pool0, 'pool unchanged when the roll fails');
+      } finally { W.Math.random=real; }
+    });
+
     /* ── summary ─────────────────────────────────────────────── */
     const total = passed + failed;
     const sumEl = document.getElementById('summary');
