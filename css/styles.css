@@ -161,8 +161,11 @@ img.emoji{height:1em;width:1.25em;margin:0 .08em;vertical-align:-0.15em;display:
 .tab:hover{color:var(--amber-hi)}
 .tab.on{background:var(--vga-yellow);color:var(--vga-blue)}
 .tab.on .kbd{color:var(--vga-blue);border-color:var(--vga-blue)}
-/* keyboard-navigation selection bar — arrows move this, Enter activates it */
-.sel{background:var(--sel-bg);color:var(--sel-fg)!important;outline:1px solid var(--vga-white)}
+/* keyboard-navigation selection bar — arrows move this, Enter activates it.
+   background is !important so it wins over later same-specificity transparent-bg
+   rules (.fcard/.tpick/.bc-skip declared after this) — else the highlight goes
+   blank + sel-fg text renders invisible on the screen-colored card. */
+.sel{background:var(--sel-bg)!important;color:var(--sel-fg)!important;outline:1px solid var(--vga-white)}
 .sel .dim,.sel .muted,.sel .g,.sel .r,.sel .c,.sel .v{color:var(--sel-fg)!important}
 /* keycap badge — small bordered box showing keyboard shortcut */
 .kbd{
