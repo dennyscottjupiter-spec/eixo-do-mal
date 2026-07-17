@@ -1,6 +1,6 @@
 # EIXO DO MAL — World Domination Terminal
 
-A DOS text-mode strategy game re-skin: 16-color VGA palette, vendored IBM VGA bitmap font, fixed 640×400 letterboxed canvas, fully keyboard-driven. Six rogue nations, one throne. Build, spy, invade, nuke.
+A DOS text-mode strategy game re-skin: 16-color VGA palette, vendored IBM VGA bitmap font, letterboxed 640–800×400 text canvas (80–100 columns, tracks your monitor's aspect ratio), fully keyboard-driven. Six rogue nations, one throne. Build, spy, invade, nuke.
 
 ## How to play locally
 
@@ -15,8 +15,12 @@ Then open `http://localhost:8080/`. Flags render blank on bare `file://` because
 **100% keyboard-driven — no mouse required**
 - `↑ ↓ ← →` — move the selection bar over the current screen's options
 - `Enter` — activate the selected option, or end your turn if nothing is selected
-- `Space` — collect income · `X` — explore land · `1`–`7` — switch tabs · `L` — event log · `R` — world ranking · `?` — help · `Esc` — back/close
+- `Space` — collect income · `X` — explore land · `1`–`7` — switch tabs · `L` — event log · `R` — world ranking · `M` — menu · `?` — help · `Esc` — back/close
 - `↑↑↓↓←→←→BA` (Konami code) — +9,999 gold cheat
+
+**Themes** — the ☀️ button (top-right corner, outside the canvas) picks between 4 color themes: 🔵 DOS Blue, 🟦 VS Code Dark, 🟤 Sepia, 🟢 Modern Terminal (default). The choice persists in `localStorage`.
+
+**Saves** — the game auto-saves to `localStorage` at the end of every turn; on the next visit the boot sequence offers a DOS-style `Continue saved game? [Y/N]` prompt. Manual SAVE/LOAD also lives in the menu (`M`).
 
 ## How to deploy to GitHub Pages
 
@@ -35,9 +39,10 @@ Open `http://localhost:8080/tests/tests.html` — a 27-case browser smoke suite 
 ## File structure
 
 ```
-index.html          — markup only; links all JS files (js/) + stylesheet (css/)
+index.html          — markup + 2 small inline scripts (canvas fit/scale, theme picker);
+                       links all JS files (js/) + stylesheet (css/)
 css/
-  styles.css         — VGA palette tokens, fixed 640x400 canvas + letterbox, DOS chrome
+  styles.css         — VGA palette tokens, letterboxed 640–800x400 canvas, 4 themes, DOS chrome
 fonts/
   Web437_IBM_VGA_8x16.woff — vendored DOS BIOS bitmap font (see ATTRIBUTION.md)
 js/
